@@ -1,0 +1,13 @@
+=== GIT & WORKSTATION ===
+1770740004d916a685f668f88867cf5852d89993
+evidence/w1-w3-poster-prep
+Terraform v1.17.3
+on linux_amd64
++ provider registry.terraform.io/terraform-provider-openstack/openstack v3.4.0
+
+ansible [core 2.16.3]
+  config file = None
+
+=== ANSIBLE INVENTORY GRAPH ===
+@all:
+  |--@ungrouped:

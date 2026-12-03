@@ -1,0 +1,56 @@
+=== KUBERNETES NODES & COMPONENTS ===
+NAME                      STATUS   ROLES           AGE   VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                      KERNEL-VERSION                         CONTAINER-RUNTIME
+k8s-cp-01.novalocal       Ready    control-plane   45d   v1.36.4   10.83.0.68    <none>        Rocky Linux 9.5 (Blue Onyx)   5.14.0-503.14.1.el9_5.x86_64 (amd64)   containerd://2.4.2
+k8s-worker-01.novalocal   Ready    <none>          44d   v1.36.4   10.83.0.251   <none>        Rocky Linux 9.5 (Blue Onyx)   5.14.0-503.14.1.el9_5.x86_64 (amd64)   containerd://2.4.2
+k8s-worker-02.novalocal   Ready    <none>          44d   v1.36.4   10.83.0.160   <none>        Rocky Linux 9.5 (Blue Onyx)   5.14.0-503.14.1.el9_5.x86_64 (amd64)   containerd://2.4.2
+--- ARGOCD APPS ---
+NAME                  SYNC STATUS   HEALTH STATUS
+cert-manager          Synced        Healthy
+cert-manager-config   Synced        Healthy
+cinder-csi            Synced        Healthy
+cinder-csi-config     Synced        Healthy
+ingress-test          Synced        Progressing
+monitoring            Synced        Healthy
+monitoring-secrets    Synced        Healthy
+root                  Synced        Healthy
+student-platform      Synced        Degraded
+traefik               Synced        Progressing
+wazuh-dashboard       Synced        Healthy
+wazuh-indexer         Synced        Healthy
+wazuh-secrets         Synced        Healthy
+--- MONITORING ---
+NAME                                                       READY   STATUS    RESTARTS   AGE
+pod/monitoring-grafana-5bc89d49c-fn4b5                     3/3     Running   0          39d
+pod/monitoring-kube-prometheus-operator-684f4ffc87-5gl98   1/1     Running   0          39d
+pod/monitoring-kube-state-metrics-764584797b-wqmtl         1/1     Running   0          39d
+pod/monitoring-prometheus-node-exporter-2pcp6              1/1     Running   0          39d
+pod/monitoring-prometheus-node-exporter-6jwnv              1/1     Running   0          39d
+pod/monitoring-prometheus-node-exporter-tglbh              1/1     Running   0          39d
+pod/prometheus-monitoring-kube-prometheus-prometheus-0     2/2     Running   0          39d
+
+NAME                                                                                                                           STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS           VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/monitoring-grafana                                                                                       Bound    pvc-4b3f7ec1-1bec-4657-acb1-95fb6012ffda   5Gi        RWO            csi-cinder-sc-retain   <unset>                 39d
+persistentvolumeclaim/prometheus-monitoring-kube-prometheus-prometheus-db-prometheus-monitoring-kube-prometheus-prometheus-0   Bound    pvc-d3af5360-5c83-48a8-ae2a-0b1e7ef7e5c2   10Gi       RWO            csi-cinder-sc-retain   <unset>                 39d
+--- WAZUH K8S ---
+NAME                                   READY   STATUS    RESTARTS   AGE
+pod/wazuh-dashboard-68d5d9995c-gws8n   1/1     Running   0          36d
+pod/wazuh-indexer-0                    1/1     Running   0          36d
+
+NAME                                         STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS           VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/data-wazuh-indexer-0   Bound    pvc-cc5033b4-3b20-4c8f-ac4d-903cbfb713d7   5Gi        RWO            csi-cinder-sc-retain   <unset>                 39d
+--- STUDENT PLATFORM ---
+NAME               STATUS   AGE
+student-platform   Active   22d
+NAME                                    READY   STATUS             RESTARTS   AGE
+pod/postgres-0                          1/1     Running            0          22d
+pod/student-platform-66d9d5ccb8-7bjmv   0/1     ImagePullBackOff   0          22d
+
+NAME                       TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)    AGE
+service/postgres           ClusterIP   10.102.108.228   <none>        5432/TCP   22d
+service/student-platform   ClusterIP   10.99.112.40     <none>        80/TCP     22d
+
+NAME                                    STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS           VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/data-postgres-0   Bound    pvc-8e373684-5994-4dcd-8c24-ab593f33240a   5Gi        RWO            csi-cinder-sc-retain   <unset>                 22d
+
+NAME                                         CLASS     HOSTS                    ADDRESS   PORTS     AGE
+ingress.networking.k8s.io/student-platform   traefik   student-platform.local             80, 443   22d

@@ -1,0 +1,29 @@
+=== EDGE-01 ===
+ Static hostname: edge-01.novalocal
+Operating System: Rocky Linux 9.5 (Blue Onyx)
+          Kernel: Linux 5.14.0-503.14.1.el9_5.x86_64
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+eth0             UP             10.83.0.110/24 fe80::f816:3eff:fe52:d089/64 
+wg0              UNKNOWN        10.99.0.1/24 
+wg0
+active
+active
+
+Wazuh agent_control. List of available agents:
+   ID: 000, Name: edge-01.novalocal (server), IP: 127.0.0.1, Active/Local
+   ID: 001, Name: k8s-worker-02.novalocal, IP: any, Active
+   ID: 002, Name: k8s-cp-01.novalocal, IP: any, Active
+   ID: 003, Name: k8s-worker-01.novalocal, IP: any, Active
+
+List of agentless devices:
+
+
+=== API-LB-01 ===
+ Static hostname: api-lb-01.novalocal
+Operating System: Rocky Linux 9.5 (Blue Onyx)
+          Kernel: Linux 5.14.0-503.14.1.el9_5.x86_64
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+eth0             UP             10.83.0.225/24 fe80::f816:3eff:febd:2652/64 
+Configuration file is valid
+active
+Enforcing
