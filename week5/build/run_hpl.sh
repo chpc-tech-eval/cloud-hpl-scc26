@@ -92,7 +92,8 @@ CPU_MODEL="$(lscpu 2>/dev/null | sed -n 's/^Model name:[[:space:]]*//p' | head -
 CPU_FLAGS="$(lscpu 2>/dev/null | sed -n 's/^Flags:[[:space:]]*//p')"
 has_flag() { [[ " $CPU_FLAGS " == *" $1 "* ]] && echo true || echo false; }
 CGROUP_CPU_MAX="$(cat /sys/fs/cgroup/cpu.max 2>/dev/null || echo unknown)"
-VISIBLE_CPUS="$(nproc 2>/dev/null || echo unknown)"
+# CPUs this process may run on (nproc would report OMP_NUM_THREADS instead)
+VISIBLE_CPUS="$(awk '/^Cpus_allowed_list/{print $2}' /proc/self/status 2>/dev/null || echo unknown)"
 
 MPI_CMD=(mpirun ${MPI_EXTRA_ARGS} -np "$MPI_RANKS" "$XHPL")
 

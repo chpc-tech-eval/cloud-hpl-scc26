@@ -1,0 +1,60 @@
+# host: cp   captured: 2026-12-04T06:22:46Z
+$ kubectl -n student-platform get pods -o wide
+NAME                                READY   STATUS             RESTARTS   AGE   IP           NODE                      NOMINATED NODE   READINESS GATES
+postgres-0                          1/1     Running            0          22d   10.0.1.162   k8s-worker-02.novalocal   <none>           <none>
+student-platform-66d9d5ccb8-7bjmv   0/1     ImagePullBackOff   0          22d   10.0.1.41    k8s-worker-02.novalocal   <none>           <none>
+[exit 0]
+
+$ kubectl -n student-platform get pods -o jsonpath='{range .items[*]}{.metadata.name}{"  "}{.spec.containers[*].image}{"\n"}{end}'
+postgres-0  postgres:16-alpine
+student-platform-66d9d5ccb8-7bjmv  ghcr.io/chpc-tech-eval/cloud-hpl-scc26/student-platform@sha256:dda2796eebb8ee89f80fe2b679f22c9cac2ee85ccf12b6593cf1cde5d0245bb6
+[exit 0]
+
+$ kubectl -n student-platform get svc,pvc,ingress
+NAME                       TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)    AGE
+service/postgres           ClusterIP   10.102.108.228   <none>        5432/TCP   22d
+service/student-platform   ClusterIP   10.99.112.40     <none>        80/TCP     22d
+
+NAME                                    STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS           VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/data-postgres-0   Bound    pvc-8e373684-5994-4dcd-8c24-ab593f33240a   5Gi        RWO            csi-cinder-sc-retain   <unset>                 22d
+
+NAME                                         CLASS     HOSTS                    ADDRESS   PORTS     AGE
+ingress.networking.k8s.io/student-platform   traefik   student-platform.local             80, 443   22d
+[exit 0]
+
+$ for p in $(kubectl -n student-platform get pods --no-headers | awk '$3!="Running"{print $1}'); do echo "--- $p"; kubectl -n student-platform describe pod $p | sed -n '/Conditions:/,$p'; done
+--- student-platform-66d9d5ccb8-7bjmv
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       False 
+  ContainersReady             False 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-66j2j:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   Burstable
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type     Reason   Age                       From     Message
+  ----     ------   ----                      ----     -------
+  Normal   BackOff  2m21s (x142201 over 22d)  kubelet  spec.containers{app}: Back-off pulling image "ghcr.io/chpc-tech-eval/cloud-hpl-scc26/student-platform@sha256:dda2796eebb8ee89f80fe2b679f22c9cac2ee85ccf12b6593cf1cde5d0245bb6"
+  Warning  Failed   2m21s (x142201 over 22d)  kubelet  spec.containers{app}: Error: ImagePullBackOff
+[exit 0]
+
+$ kubectl -n argocd get application student-platform -o jsonpath='{.status.health.message}{"\n"}{.status.conditions}{"\n"}' 2>/dev/null
+
+
+[exit 0]
+
+$ kubectl -n student-platform get secret -o custom-columns=NAME:.metadata.name,TYPE:.type | grep -i dockerconfig || echo 'no imagePullSecret in namespace'
+no imagePullSecret in namespace
+[exit 0]
+

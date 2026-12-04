@@ -1,0 +1,30 @@
+# host: cp   captured: 2026-12-04T06:22:09Z
+$ kubectl get pods -A | grep -Ei 'traefik|cert-manager'
+cert-manager              cert-manager-76ffbfcbfc-qmwln                            1/1     Running            0               42d
+cert-manager              cert-manager-cainjector-6468bc96c7-2vcjw                 1/1     Running            0               42d
+cert-manager              cert-manager-webhook-558c6d4f4d-5p76n                    1/1     Running            0               42d
+traefik                   traefik-85546bbbcd-hcz2g                                 1/1     Running            0               42d
+[exit 0]
+
+$ kubectl get svc -A | grep -i traefik
+traefik            traefik                                              LoadBalancer   10.99.204.189    <pending>     80:30671/TCP,443:32701/TCP     42d
+[exit 0]
+
+$ kubectl get ingress -A
+NAMESPACE          NAME               CLASS     HOSTS                    ADDRESS   PORTS     AGE
+default            ingress-test       traefik   ingress-test.local                 80, 443   42d
+student-platform   student-platform   traefik   student-platform.local             80, 443   22d
+[exit 0]
+
+$ kubectl get certificate -A 2>/dev/null
+NAMESPACE          NAME                   READY   SECRET                 AGE
+default            ingress-test-tls       True    ingress-test-tls       42d
+student-platform   student-platform-tls   True    student-platform-tls   22d
+wazuh              wazuh-dashboard-tls    True    dashboard-certs        38d
+[exit 0]
+
+$ kubectl get clusterissuer 2>/dev/null
+NAME                      READY   AGE
+ingress-test-selfsigned   True    42d
+[exit 0]
+

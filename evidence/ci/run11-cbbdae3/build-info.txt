@@ -1,0 +1,13 @@
+hpl_version=2.3
+hpl_tarball_sha256=32c5c17d22330e6f2337b681aded51637fb6008d3f0eb7c277b163fadd612830
+build_cc=gcc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-17)
+build_mpicc=mpicc: Open MPI 4.1.1 (Language: C)
+build_pkg=openmpi-4.1.1-7.el9.x86_64
+build_pkg=openmpi-devel-4.1.1-7.el9.x86_64
+build_pkg=openblas-devel-0.3.29-1.el9.x86_64
+build_pkg=openblas-serial-0.3.29-1.el9.x86_64
+build_pkg=gcc-11.5.0-17.el9_9.x86_64
+runtime_pkg=openmpi-4.1.1-7.el9.x86_64
+runtime_pkg=openblas-serial-0.3.29-1.el9.x86_64
+image_git_commit=cbbdae358d5b3edb3214820113fed8dfb58c5f1c
+base_image=rockylinux@sha256:03303863808e9cd79f0c58c833db3e5f9cde9f2abe16804a267b05dc54af86e4

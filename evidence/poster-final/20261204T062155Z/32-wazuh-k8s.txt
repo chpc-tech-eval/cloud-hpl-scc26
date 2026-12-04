@@ -1,0 +1,16 @@
+# host: cp   captured: 2026-12-04T06:22:45Z
+$ kubectl -n wazuh get pods,svc,pvc
+NAME                                   READY   STATUS    RESTARTS   AGE
+pod/wazuh-dashboard-68d5d9995c-gws8n   1/1     Running   0          37d
+pod/wazuh-indexer-0                    1/1     Running   0          37d
+
+NAME                       TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)          AGE
+service/dashboard          ClusterIP   10.106.13.239    <none>        5601/TCP         38d
+service/indexer            ClusterIP   10.103.21.165    <none>        9200/TCP         39d
+service/indexer-nodeport   NodePort    10.110.234.222   <none>        9200:30200/TCP   39d
+service/wazuh-indexer      ClusterIP   None             <none>        9300/TCP         39d
+
+NAME                                         STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS           VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/data-wazuh-indexer-0   Bound    pvc-cc5033b4-3b20-4c8f-ac4d-903cbfb713d7   5Gi        RWO            csi-cinder-sc-retain   <unset>                 39d
+[exit 0]
+

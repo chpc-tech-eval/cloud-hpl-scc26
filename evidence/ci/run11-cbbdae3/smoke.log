@@ -1,0 +1,109 @@
+run-hpl: run_id=ci-smoke-47280726681 N=1000 NB=64 PxQ=1x2 ranks=2
+run-hpl: mpirun --oversubscribe -np 2 /opt/hpl/bin/xhpl
+================================================================================
+HPLinpack 2.3  --  High-Performance Linpack benchmark  --   December 2, 2018
+Written by A. Petitet and R. Clint Whaley,  Innovative Computing Laboratory, UTK
+Modified by Piotr Luszczek, Innovative Computing Laboratory, UTK
+Modified by Julien Langou, University of Colorado Denver
+================================================================================
+
+An explanation of the input/output parameters follows:
+T/V    : Wall time / encoded variant.
+N      : The order of the coefficient matrix A.
+NB     : The partitioning blocking factor.
+P      : The number of process rows.
+Q      : The number of process columns.
+Time   : Time in seconds to solve the linear system.
+Gflops : Rate of execution for solving the linear system.
+
+The following parameter values will be used:
+
+N      :    1000 
+NB     :      64 
+PMAP   : Row-major process mapping
+P      :       1 
+Q      :       2 
+PFACT  :   Right 
+NBMIN  :       4 
+NDIV   :       2 
+RFACT  :   Right 
+BCAST  :  1ringM 
+DEPTH  :       1 
+SWAP   : Mix (threshold = 64)
+L1     : transposed form
+U      : transposed form
+EQUIL  : yes
+ALIGN  : 8 double precision words
+
+--------------------------------------------------------------------------------
+
+- The matrix A is randomly generated for each test.
+- The following scaled residual check will be computed:
+      ||Ax-b||_oo / ( eps * ( || x ||_oo * || A ||_oo + || b ||_oo ) * N )
+- The relative machine precision (eps) is taken to be               1.110223e-16
+- Computational tests pass if scaled residuals are less than                16.0
+
+================================================================================
+T/V                N    NB     P     Q               Time                 Gflops
+--------------------------------------------------------------------------------
+WR11R2R4        1000    64     1     2               0.01             7.1735e+01
+HPL_pdgesv() start time Fri Dec  4 06:22:53 2026
+
+HPL_pdgesv() end time   Fri Dec  4 06:22:53 2026
+
+--------------------------------------------------------------------------------
+||Ax-b||_oo/(eps*(||A||_oo*||x||_oo+||b||_oo)*N)=   4.79465903e-03 ...... PASSED
+================================================================================
+
+Finished      1 tests with the following results:
+              1 tests completed and passed residual checks,
+              0 tests completed and failed residual checks,
+              0 tests skipped because of illegal input values.
+--------------------------------------------------------------------------------
+
+End of Tests.
+================================================================================
+===== BEGIN HPL RUN MANIFEST =====
+schema_version: "1.0"
+run_id: "ci-smoke-47280726681"
+experiment: "ci-smoke"
+git_commit: "cbbdae358d5b3edb3214820113fed8dfb58c5f1c"
+job_git_commit: "cbbdae358d5b3edb3214820113fed8dfb58c5f1c"
+image_digest: "unknown"
+execution:
+  platform: kubernetes
+  node_count: 1
+  node_name: "unknown"
+  pod_name: "unknown"
+  namespace: "unknown"
+  cpu_request: ""
+  memory_request: ""
+  cpu_limit: ""
+  memory_limit: ""
+  mpi_ranks: 2
+  mpirun_command: "mpirun --oversubscribe -np 2 /opt/hpl/bin/xhpl"
+  visible_cpus: "1"
+  cgroup_cpu_max: "max 100000"
+  cpu_model: "Intel(R) Xeon(R) 6975P-C"
+  cpu_flags: {avx: true, avx2: true, fma: true, avx512f: true}
+hpl:
+  N: 1000
+  NB: 64
+  P: 1
+  Q: 2
+  variant: "WR11R2R4"
+software:
+  hpl: "HPLinpack 2.3"
+  blas: "openblas-serial-0.3.29-1.el9"
+  mpi: "openmpi-4.1.1-7.el9"
+  mpirun_version: "mpirun (Open MPI) 4.1.1"
+result:
+  status: "completed"
+  mpirun_exit_code: 0
+  time_seconds: 0.01
+  gflops: 7.1735e+01
+  residual: 4.79465903e-03
+  residual_check: PASS
+telemetry:
+  prometheus_window: "2026-12-04T06:22:52Z/2026-12-04T06:22:54Z"
+===== END HPL RUN MANIFEST =====

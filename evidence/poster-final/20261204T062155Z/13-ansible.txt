@@ -1,0 +1,18 @@
+$ cd infrastructure/ansible && ansible-inventory -i inventories/private/hosts.yml --graph
+[WARNING]: Unable to parse /home/ntokozo/scc26/cloud-hpl-
+scc26/infrastructure/ansible/inventories/private/hosts.yml as an inventory
+source
+[WARNING]: No inventory was parsed, only implicit localhost is available
+@all:
+  |--@ungrouped:
+[exit 0]
+
+$ cd infrastructure/ansible && ansible all -i inventories/private/hosts.yml -m ping -o | sed -E 's/=>.*//'
+[WARNING]: Unable to parse /home/ntokozo/scc26/cloud-hpl-
+scc26/infrastructure/ansible/inventories/private/hosts.yml as an inventory
+source
+[WARNING]: No inventory was parsed, only implicit localhost is available
+[WARNING]: provided hosts list is empty, only localhost is available. Note that
+the implicit localhost does not match 'all'
+[exit 0]
+

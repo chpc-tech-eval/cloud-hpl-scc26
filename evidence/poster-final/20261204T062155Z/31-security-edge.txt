@@ -1,0 +1,45 @@
+# host: edge   captured: 2026-12-04T06:22:14Z
+$ systemctl is-active wazuh-manager suricata
+active
+active
+[exit 0]
+
+$ sudo -n /var/ossec/bin/agent_control -l
+
+Wazuh agent_control. List of available agents:
+   ID: 000, Name: edge-01.novalocal (server), IP: 127.0.0.1, Active/Local
+   ID: 001, Name: k8s-worker-02.novalocal, IP: any, Active
+   ID: 002, Name: k8s-cp-01.novalocal, IP: any, Active
+   ID: 003, Name: k8s-worker-01.novalocal, IP: any, Active
+
+List of agentless devices:
+
+[exit 0]
+
+$ sudo -n suricata -T -c /etc/suricata/suricata.yaml 2>&1 | tail -n 3
+i: suricata: This is Suricata version 7.0.17 RELEASE running in SYSTEM mode
+i: suricata: Configuration provided was successfully loaded. Exiting.
+[exit 0]
+
+$ suricata -V
+This is Suricata version 7.0.17 RELEASE
+[exit 0]
+
+$ sudo -n grep -hE 'rules successfully loaded|signatures processed' /var/log/suricata/suricata.log | tail -n 2
+[1229740 - Suricata-Main] 2026-12-04 06:22:25 Info: detect: 1 rule files processed. 53256 rules successfully loaded, 0 rules failed, 0
+[1229740 - Suricata-Main] 2026-12-04 06:22:25 Info: detect: 53261 signatures processed. 1214 are IP-only rules, 4530 are inspecting packet payload, 47282 inspect application layer, 109 are decoder event only
+[exit 0]
+
+$ sudo -n tail -n 5000 /var/log/suricata/eve.json | grep -o '"event_type":"[a-z_]*"' | sort | uniq -c | sort -rn
+   2074 "event_type":"dns"
+   1994 "event_type":"flow"
+    409 "event_type":"tls"
+    301 "event_type":"alert"
+    193 "event_type":"stats"
+     29 "event_type":"ssh"
+[exit 0]
+
+$ sudo -n tail -n 1 /var/log/suricata/eve.json | grep -o '"timestamp":"[^"]*"'
+"timestamp":"2026-12-04T06:22:45.256661+0000"
+[exit 0]
+
