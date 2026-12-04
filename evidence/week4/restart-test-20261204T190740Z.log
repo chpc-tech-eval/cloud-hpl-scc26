@@ -1,0 +1,19 @@
+== BEFORE (2026-12-04T19:07:41Z)
+hermes uid: d1c11001-fd5a-45a8-be44-9f413a613cbe started: 2026-12-04T18:56:07Z
+profile-agent-control-plane-hermes-0   Bound   pvc-58bb5159-a6ae-401c-8777-98681e8b1d6d   2Gi   RWO   csi-cinder-sc-retain   <unset>   11m
+                 task                 | status |  failure_code  |          finished_at          
+--------------------------------------+--------+----------------+-------------------------------
+ 9a019be1-b75a-4a2e-a71d-a23423fe1229 | failed | hermes_timeout | 2026-12-04 19:04:02.072451+00
+(1 row)
+
+== DELETE hermes-0 (2026-12-04T19:07:43Z)
+pod "agent-control-plane-hermes-0" deleted from agent-control-plane namespace
+pod/agent-control-plane-hermes-0 condition met
+== AFTER (2026-12-04T19:08:32Z)
+hermes uid: 8fa6c320-9900-4da1-acc4-79a815db45ee started: 2026-12-04T19:08:17Z
+profile-agent-control-plane-hermes-0   Bound   pvc-58bb5159-a6ae-401c-8777-98681e8b1d6d   2Gi   RWO   csi-cinder-sc-retain   <unset>   12m
+                 task                 | status |  failure_code  |          finished_at          
+--------------------------------------+--------+----------------+-------------------------------
+ 9a019be1-b75a-4a2e-a71d-a23423fe1229 | failed | hermes_timeout | 2026-12-04 19:04:02.072451+00
+(1 row)
+
