@@ -4,7 +4,8 @@ ARG HPL_VERSION=2.3
 ENV DEBIAN_FRONTEND=noninteractive
 
 RUN dnf -y update && \
-    dnf -y install epel-release && \
+    dnf -y install dnf-plugins-core epel-release && \
+    dnf config-manager --set-enabled crb && \
     dnf -y install --allowerasing \
       gcc gcc-gfortran make cmake perl tar gzip bzip2 which procps-ng \
       openmpi openmpi-devel openblas openblas-devel && \
