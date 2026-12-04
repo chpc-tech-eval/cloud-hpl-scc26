@@ -11,8 +11,8 @@ spec:
     metadata:
       labels: { app: student-platform }
     spec:
-      # imagePullSecrets:            # uncomment only if the GHCR package is private
-      #   - name: ghcr-pull
+      imagePullSecrets:              # GHCR package is private: sealed secret in ghcr-pull-sealed.yaml
+        - name: ghcr-pull
       containers:
         - name: app
           image: ghcr.io/chpc-tech-eval/cloud-hpl-scc26/student-platform@sha256:dda2796eebb8ee89f80fe2b679f22c9cac2ee85ccf12b6593cf1cde5d0245bb6
