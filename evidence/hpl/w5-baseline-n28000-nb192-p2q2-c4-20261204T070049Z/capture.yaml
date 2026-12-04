@@ -1,0 +1,19 @@
+run_id: "w5-baseline-n28000-nb192-p2q2-c4-20261204T070049Z"
+experiment: "baseline"
+captured_at: "2026-12-04T07:03:39Z"
+submitted_at: "2026-12-04T07:00:53Z"
+job: "hpl-bench/w5-baseline-n28000-nb192-p2q2-c4-20261204t070049z"
+pod: "w5-baseline-n28000-nb192-p2q2-c4-20261204t070049z-gzqhf"
+job_state: "SuccessCriteriaMet Complete"
+node: "k8s-worker-01.novalocal"
+node_pinned: "k8s-worker-01.novalocal"
+qos_class: "Guaranteed"
+image_requested: "ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:b98dc81e37be172b726bf08d3f13ad6d9aa23fc53138ae0907ca4702a2eea76c"
+image_id_running: "ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:b98dc81e37be172b726bf08d3f13ad6d9aa23fc53138ae0907ca4702a2eea76c"
+image_digest_verified: true
+job_git_commit: "56e99cbd0242d892256e7814fe8fb612ca52608c"
+job_git_dirty: false
+prometheus:
+  window_epoch: [1796367614, 1796367799]
+  step_seconds: 15
+  node_exporter_instance: "10.83.0.251:9100"

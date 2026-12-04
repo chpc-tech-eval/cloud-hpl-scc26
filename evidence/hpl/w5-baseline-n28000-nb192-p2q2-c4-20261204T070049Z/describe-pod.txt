@@ -1,0 +1,88 @@
+Name:             w5-baseline-n28000-nb192-p2q2-c4-20261204t070049z-gzqhf
+Namespace:        hpl-bench
+Priority:         0
+Service Account:  default
+Node:             k8s-worker-01.novalocal/10.83.0.251
+Start Time:       Fri, 04 Dec 2026 07:00:53 +0000
+Labels:           app.kubernetes.io/name=hpl-runner
+                  batch.kubernetes.io/controller-uid=4a4bba46-8113-4037-9d17-9da339ddeba9
+                  batch.kubernetes.io/job-name=w5-baseline-n28000-nb192-p2q2-c4-20261204t070049z
+                  controller-uid=4a4bba46-8113-4037-9d17-9da339ddeba9
+                  job-name=w5-baseline-n28000-nb192-p2q2-c4-20261204t070049z
+                  scc.chpc/experiment=baseline
+Annotations:      <none>
+Status:           Succeeded
+IP:               10.0.2.113
+IPs:
+  IP:           10.0.2.113
+Controlled By:  Job/w5-baseline-n28000-nb192-p2q2-c4-20261204t070049z
+Containers:
+  hpl:
+    Container ID:   containerd://457abc350ad3294fdd9b532639b910c3207281d2661123a1f41f1da7f25e4287
+    Image:          ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:b98dc81e37be172b726bf08d3f13ad6d9aa23fc53138ae0907ca4702a2eea76c
+    Image ID:       ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:b98dc81e37be172b726bf08d3f13ad6d9aa23fc53138ae0907ca4702a2eea76c
+    Port:           <none>
+    Host Port:      <none>
+    State:          Terminated
+      Reason:       Completed
+      Exit Code:    0
+      Started:      Fri, 04 Dec 2026 07:01:14 +0000
+      Finished:     Fri, 04 Dec 2026 07:02:19 +0000
+    Ready:          False
+    Restart Count:  0
+    Limits:
+      cpu:     4
+      memory:  8Gi
+    Requests:
+      cpu:     4
+      memory:  8Gi
+    Environment:
+      RUN_ID:             w5-baseline-n28000-nb192-p2q2-c4-20261204T070049Z
+      EXPERIMENT:         baseline
+      IMAGE_DIGEST:       sha256:b98dc81e37be172b726bf08d3f13ad6d9aa23fc53138ae0907ca4702a2eea76c
+      JOB_GIT_COMMIT:     56e99cbd0242d892256e7814fe8fb612ca52608c
+      HPL_N:              28000
+      HPL_NB:             192
+      HPL_P:              2
+      HPL_Q:              2
+      MPI_RANKS:          4
+      NODE_NAME:           (v1:spec.nodeName)
+      POD_NAME:           w5-baseline-n28000-nb192-p2q2-c4-20261204t070049z-gzqhf (v1:metadata.name)
+      POD_NAMESPACE:      hpl-bench (v1:metadata.namespace)
+      CPU_REQUEST_MILLI:  4000 (requests.cpu)
+      CPU_LIMIT_MILLI:    4000 (limits.cpu)
+      MEMORY_REQUEST_MI:  8192 (requests.memory)
+      MEMORY_LIMIT_MI:    8192 (limits.memory)
+    Mounts:
+      /dev/shm from dshm (rw)
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-kp5gh (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   False 
+  Initialized                 True 
+  Ready                       False 
+  ContainersReady             False 
+  PodScheduled                True 
+Volumes:
+  dshm:
+    Type:       EmptyDir (a temporary directory that shares a pod's lifetime)
+    Medium:     Memory
+    SizeLimit:  512Mi
+  kube-api-access-kp5gh:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   Guaranteed
+Node-Selectors:              kubernetes.io/hostname=k8s-worker-01.novalocal
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type    Reason     Age   From               Message
+  ----    ------     ----  ----               -------
+  Normal  Scheduled  106s  default-scheduler  Successfully assigned hpl-bench/w5-baseline-n28000-nb192-p2q2-c4-20261204t070049z-gzqhf to k8s-worker-01.novalocal
+  Normal  Pulling    105s  kubelet            spec.containers{hpl}: Pulling image "ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:b98dc81e37be172b726bf08d3f13ad6d9aa23fc53138ae0907ca4702a2eea76c"
+  Normal  Pulled     85s   kubelet            spec.containers{hpl}: Successfully pulled image "ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:b98dc81e37be172b726bf08d3f13ad6d9aa23fc53138ae0907ca4702a2eea76c" in 19.824s (19.824s including waiting). Image size: 173223717 bytes.
+  Normal  Created    85s   kubelet            spec.containers{hpl}: Container created
+  Normal  Started    85s   kubelet            spec.containers{hpl}: Container started
