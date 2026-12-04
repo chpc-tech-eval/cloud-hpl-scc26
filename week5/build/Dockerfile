@@ -60,7 +60,8 @@ ARFLAGS      = r
 RANLIB       = ranlib
 MAKEINC
 
-RUN make arch=Linux_OpenBLAS -j"$(nproc)" && \
+RUN make startup arch=Linux_OpenBLAS && \
+    (make arch=Linux_OpenBLAS > /tmp/hpl_make.log 2>&1 || { tail -n 60 /tmp/hpl_make.log; exit 1; }) && \
     ls -lh /opt/hpl/bin/Linux_OpenBLAS/xhpl
 
 FROM rockylinux:9 AS runtime
