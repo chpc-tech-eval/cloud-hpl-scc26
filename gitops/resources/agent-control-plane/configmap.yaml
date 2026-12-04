@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: acp-config
+  annotations:
+    argocd.argoproj.io/sync-wave: '-2'
+data:
+  ACP_TENANT_ID: cput-cd-spears
+  # kube-prometheus-stack Service (port 9090, not the reference's prometheus-server:80)
+  ACP_PROMETHEUS_URL: http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090
+  # PLACEHOLDER until the instructor provides the approved A100/H200 endpoint.
+  # The .invalid domain never resolves, so every run fails explicitly at the model
+  # step (model unavailable) after the evidence has been collected and persisted.
+  ACP_MODEL: placeholder-no-approved-endpoint
+  ACP_MODEL_BASE_URL: http://model-endpoint.invalid:8000/v1
+  ACP_RUN_TIMEOUT_SECONDS: '180'
+  HERMES_HOME: /var/lib/hermes/admin-readonly

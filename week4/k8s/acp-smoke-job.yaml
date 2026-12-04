@@ -1,0 +1,69 @@
+# RUN ON: k8s-cp-01 (one-off acceptance test, not a permanent app change)
+#   kubectl apply -f acp-smoke-job.yaml && kubectl -n student-platform logs -f job/acp-smoke
+#   kubectl -n student-platform delete job acp-smoke        # afterwards
+# Plays the Student Platform backend's role until the real ACP panel exists:
+# signs a 60-second EdDSA assertion with the platform's private key, submits the
+# one allowed diagnostic and prints the persisted task/run/evidence/events.
+# The private key lives only in the student-platform namespace, never in ACP.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: acp-smoke
+  namespace: student-platform
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 420
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { acp-client: "true", app.kubernetes.io/name: acp-smoke }
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+      - name: client
+        # Same pinned ACP image: it already contains PyJWT + httpx.
+        image: ghcr.io/nyameko/agent-control-plane@sha256:750b0ceb03fc3d09ef71063b5424716f14944df7be082485689dba6f2ff68f1c
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: [ALL] }
+        volumeMounts:
+        - { name: signing, mountPath: /var/run/acp-signing, readOnly: true }
+        command:
+        - python
+        - -c
+        - |
+          import json, time, uuid, jwt, httpx
+          BASE = "http://agent-control-plane-api.agent-control-plane.svc.cluster.local:8080"
+          KEY = open("/var/run/acp-signing/private.pem").read()
+          SUBJECT = "urn:quantum-platform:user:" + str(uuid.uuid5(uuid.NAMESPACE_URL, "cput-cd-spears/poster-test"))
+          def token():
+              now = int(time.time())
+              return jwt.encode({"iss": "quantum-platform", "aud": "agent-control-plane",
+                  "sub": SUBJECT, "tenant": "cput-cd-spears", "scope": "admin:diagnostics",
+                  "iat": now, "nbf": now, "exp": now + 60, "jti": str(uuid.uuid4())},
+                  KEY, algorithm="EdDSA")
+          c = httpx.Client(timeout=10, trust_env=False)
+          r = c.get(BASE + "/v1/admin/tasks")
+          print(f"[security] unauthenticated request -> HTTP {r.status_code} (expect 401)", flush=True)
+          r = c.post(BASE + "/v1/admin/tasks", json={"diagnostic": "quantum-platform-pod-readiness"},
+                     headers={"Authorization": "Bearer " + token(), "Idempotency-Key": str(uuid.uuid4())})
+          print(f"[submit] HTTP {r.status_code}", flush=True); r.raise_for_status()
+          task = r.json(); tid = task["task_id"]
+          print(f"[submit] task_id={tid} run_id={task['run_id']} status={task['status']}", flush=True)
+          for _ in range(70):
+              time.sleep(5)
+              d = c.get(f"{BASE}/v1/admin/tasks/{tid}", headers={"Authorization": "Bearer " + token()}).json()
+              print(f"[poll] status={d['status']} failure_code={d.get('failure_code')}", flush=True)
+              if d["status"] in ("succeeded", "failed"):
+                  break
+          print("===== TASK DETAIL =====")
+          print(json.dumps(d, indent=2, default=str))
+      volumes:
+      - name: signing
+        secret: { secretName: acp-signing }

@@ -14,3 +14,5 @@ resources:
   - wazuh-dashboard.yaml
   - student-platform.yaml
   - mpi-operator.yaml
+  - acp-diagnostic-target.yaml
+  - agent-control-plane.yaml
