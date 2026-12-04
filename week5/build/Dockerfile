@@ -19,48 +19,26 @@ RUN mkdir -p /usr/src/hpl /opt/hpl/bin/Linux_OpenBLAS && \
 
 WORKDIR /usr/src/hpl
 
-RUN MPI_INC="$(mpicc --showme:compile)" && \
+RUN CBLAS_DIR="$(dirname "$(find /usr/include -name 'cblas.h' | head -n1)")" && \
+    BLAS_LIB_DIR="$(dirname "$(find /usr/lib64 /usr/lib -name 'libopenblas.so*' | head -n1)")" && \
+    MPI_INC="$(mpicc --showme:compile)" && \
     MPI_LIB="$(mpicc --showme:link)" && \
-    BLAS_INC="$(pkg-config --cflags openblas 2>/dev/null || find /usr/include -name 'cblas.h' -exec dirname {} \; | head -n1 | sed 's|^|-I|')" && \
-    BLAS_LIB="$(pkg-config --libs openblas 2>/dev/null || echo '-L/usr/lib64 -lopenblas')" && \
-    echo "MPI_INC=$MPI_INC" && \
-    echo "MPI_LIB=$MPI_LIB" && \
-    echo "BLAS_INC=$BLAS_INC" && \
-    echo "BLAS_LIB=$BLAS_LIB" && \
-    cat << MAKEINC > Make.Linux_OpenBLAS
-SHELL        = /bin/sh
-CD           = cd
-CP           = cp
-LN_S         = ln -s
-MKDIR        = mkdir -p
-RM           = /bin/rm -f
-TOUCH        = touch
-ARCH         = Linux_OpenBLAS
-TOPdir       = /usr/src/hpl
-INCdir       = \$(TOPdir)/include
-BINdir       = /opt/hpl/bin/\$(ARCH)
-LIBdir       = \$(TOPdir)/lib/\$(ARCH)
-HPL_OPTS     =
-HPL_DEFS     = \$(HPL_OPTS)
-MPinc        = ${MPI_INC}
-MPlib        = ${MPI_LIB}
-LAinc        = ${BLAS_INC}
-LAlib        = ${BLAS_LIB}
-F2CDEFS      = -DAdd_ -DF77_INTEGER=int -DStringSunStyle
-HPL_INCLUDES = -I\$(INCdir) -I\$(INCdir)/\$(ARCH) \$(LAinc) \$(MPinc)
-HPL_LIBS     = \$(LAlib) \$(MPlib) -lm
-HPL_COMPILE  = \$(CC) \$(HPL_DEFS) \$(HPL_INCLUDES) \$(CCFLAGS)
-HPL_LINK     = \$(LINKER) \$(LINKFLAGS) \$(HPL_INCLUDES)
-CC           = mpicc
-CCFLAGS      = -O3 -fomit-frame-pointer
-LINKER       = mpicc
-LINKFLAGS    = \$(CCFLAGS)
-ARCHIVER     = ar
-ARFLAGS      = r
-RANLIB       = ranlib
-MAKEINC
-
-RUN make startup arch=Linux_OpenBLAS && \
+    echo "CBLAS_DIR=$CBLAS_DIR BLAS_LIB_DIR=$BLAS_LIB_DIR" && \
+    cp setup/Make.Linux_PII_CBLAS Make.Linux_OpenBLAS && \
+    sed -i "s|^ARCH[[:space:]]*=.*|ARCH         = Linux_OpenBLAS|" Make.Linux_OpenBLAS && \
+    sed -i "s|^TOPdir[[:space:]]*=.*|TOPdir       = /usr/src/hpl|" Make.Linux_OpenBLAS && \
+    sed -i "s|^BINdir[[:space:]]*=.*|BINdir       = /opt/hpl/bin/\$(ARCH)|" Make.Linux_OpenBLAS && \
+    sed -i "s|^LIBdir[[:space:]]*=.*|LIBdir       = /usr/src/hpl/lib/\$(ARCH)|" Make.Linux_OpenBLAS && \
+    sed -i "s|^MPinc[[:space:]]*=.*|MPinc        = ${MPI_INC}|" Make.Linux_OpenBLAS && \
+    sed -i "s|^MPlib[[:space:]]*=.*|MPlib        = ${MPI_LIB}|" Make.Linux_OpenBLAS && \
+    sed -i "s|^LAinc[[:space:]]*=.*|LAinc        = -I${CBLAS_DIR}|" Make.Linux_OpenBLAS && \
+    sed -i "s|^LAlib[[:space:]]*=.*|LAlib        = -L${BLAS_LIB_DIR} -lopenblas|" Make.Linux_OpenBLAS && \
+    sed -i "s|^CC[[:space:]]*=.*|CC           = mpicc|" Make.Linux_OpenBLAS && \
+    sed -i "s|^CCFLAGS[[:space:]]*=.*|CCFLAGS      = \$(HPL_DEFS) -fomit-frame-pointer -O3 -w|" Make.Linux_OpenBLAS && \
+    sed -i "s|^LINKER[[:space:]]*=.*|LINKER       = mpicc|" Make.Linux_OpenBLAS && \
+    sed -i "s|^LINKFLAGS[[:space:]]*=.*|LINKFLAGS    = \$(CCFLAGS)|" Make.Linux_OpenBLAS && \
+    mkdir -p /usr/src/hpl/lib/Linux_OpenBLAS && \
+    make startup arch=Linux_OpenBLAS && \
     make arch=Linux_OpenBLAS && \
     ls -lh /opt/hpl/bin/Linux_OpenBLAS/xhpl
 
