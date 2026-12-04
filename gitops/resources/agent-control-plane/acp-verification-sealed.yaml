@@ -1,0 +1,14 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: acp-verification
+  namespace: agent-control-plane
+spec:
+  encryptedData:
+    public.pem: AgATj+VZUbv3pPH7Cfm00F77EJwrEdnwL0LK2sSqFAk7b1X00yafFEXND4n64hfF4z6M2vplTua6uN2XuwJmsPg0P3U8MXvN+rTnhXG0XObeAGB6e7+GaHSjbJxpRQkm6+epXhVD2erU0meqBIu+2Yb4R0dhtMT8NQgwtbBSj/c6taTId8ujOFsl7qb4Gdor4U2V2zCf+Mz0gMhtA8BwlCrFt7A306Rv+J7bXyPE81g5ESJAVtTaRW0QW6RcEWApHiBxJOzNBidy0fUXbi/SepnfXawWdWFIIuHmfblFvL+1wuHfg+Zmy8k7Ofe8MJmc2ydQ1o2CXBYkh+eStj2O7xJP42W4gZ9p2rbFkSzqrM3xsRk9yfKUkCgTU3tkR5I15y0q27V+P1gwFf5EK5buR+BFGxKCribl+9/6PFLiQ2rlGr7EkniUVuh4JXwE1NC9Kug90GoavhivLRMqCBw+jSWIYSFgzI+nPkXv8xYPHn6lRY8MUQKbtL77XSbq73UAYS8RLW4vefVEHEraby1D+Tz3KTt8DKLC9N5Bx8REJXBO8GUMLPDxkBoyN7DuWHd28gn5aeEVy5v48GPBqtesINmWiz0hb5J7uTZgk+vs04qsMnkx/hwx0uvtpfij10juMA5i5HhG+0g4071Wib3DnTkioiRVCe2Ou6JaR3H+zp0B/dKzL4HC4uRi36vQ90lg230llnv6pPu0kKusbeTDawYYR/BB1Or+d9T1SSQlaeNJvtSBnpWk39TK2mIqvV9GOyJVh0ZRsPuALYyesHRsEmNkJxuBu5dnB91nrKAD24gJAQnf0UZJB2LkP+zDLOmnjTKGYLS9jWLyOhCYFemRqd0DIA==
+  template:
+    metadata:
+      name: acp-verification
+      namespace: agent-control-plane
+    type: Opaque
