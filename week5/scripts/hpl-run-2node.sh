@@ -4,7 +4,7 @@
 #
 # RUN ON: WORKSTATION, from the repository root. kubectl executes on k8s-cp-01.
 #
-# Usage:
+# Usage (CP_SSH=local to run ON k8s-cp-01, see RUNBOOK "Running on k8s-cp-01"):
 #   PULL_SECRET=ghcr-pull HPL_N=46272 HPL_NB=192 HPL_P=3 HPL_Q=4 CPU_PER_WORKER=6 MEM_PER_WORKER=10Gi \
 #     week5/scripts/hpl-run-2node.sh ghcr.io/…/hpl-runner@sha256:<64hex> [run-id]
 #
@@ -38,12 +38,35 @@ RANKS=$((HPL_P * HPL_Q)); SLOTS="$CPU_PER_WORKER"
 
 TS="$(date -u +%Y%m%dT%H%M%SZ)"
 RUN_ID="${2:-w5-${EXPERIMENT}-n${HPL_N}-nb${HPL_NB}-p${HPL_P}q${HPL_Q}-w${WORKERS}x${CPU_PER_WORKER}-${TS}}"
-JOB="$(tr '[:upper:]_.' '[:lower:]--' <<<"$RUN_ID" | cut -c1-45 | sed 's/-*$//')"   # leave room for -worker-N / -launcher
+# Short unique name (pods become <job>-worker-N / <job>-launcher-xxxxx): keeps the full timestamp.
+JOB="w5-2n-nb${HPL_NB}-$(tr '[:upper:]' '[:lower:]' <<<"$TS")"
+[[ -z "${2:-}" ]] || JOB="$(tr '[:upper:]_.' '[:lower:]--' <<<"$2" | cut -c1-45 | sed 's/-*$//')"
 OUT="evidence/hpl/${RUN_ID}"; mkdir -p "$OUT"
-JOB_GIT_COMMIT="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
-GIT_DIRTY="$( [[ -z "$(git status --porcelain -- . ':!evidence' 2>/dev/null)" ]] && echo false || echo true )"
+# On k8s-cp-01 there is no checkout: pass JOB_GIT_COMMIT / GIT_DIRTY from the workstation.
+JOB_GIT_COMMIT="${JOB_GIT_COMMIT:-$(git rev-parse HEAD 2>/dev/null || echo unknown)}"
+GIT_DIRTY="${GIT_DIRTY:-$( [[ -z "$(git status --porcelain -- . ':!evidence' 2>/dev/null)" ]] && echo false || echo true )}"
 
-kc() { ssh -o BatchMode=yes "$CP_SSH" "$(printf '%q ' kubectl "$@")"; }
+# kubectl on k8s-cp-01 over ssh. Every call has a hard timeout and keep-alives, so a
+# dropped connection (e.g. through the edge jump host) fails fast instead of hanging.
+# Calls that do not read stdin are retried up to 3 times on ssh/timeout failures.
+SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=3)
+KC_TIMEOUT="${KC_TIMEOUT:-180}"
+kc_once() { timeout "$KC_TIMEOUT" ssh "${SSH_OPTS[@]}" "$CP_SSH" "$(printf '%q ' kubectl "$@")"; }
+kc() {
+  local i rc=0
+  for i in 1 2 3; do
+    timeout "$KC_TIMEOUT" ssh "${SSH_OPTS[@]}" "$CP_SSH" "$(printf '%q ' kubectl "$@")" </dev/null && return 0
+    rc=$?; [[ $rc -eq 124 || $rc -eq 255 ]] || return $rc
+    echo "    (kubectl over ssh failed with rc=$rc, retry $i/3)" >&2; sleep 5
+  done
+  return $rc
+}
+# CP_SSH=local: the script itself runs on k8s-cp-01 (e.g. under nohup), so a flaky
+# workstation connection cannot interrupt a benchmark. kubectl is called directly.
+if [[ "$CP_SSH" == "local" ]]; then
+  kc_once() { timeout "$KC_TIMEOUT" kubectl "$@"; }
+  kc()      { timeout "$KC_TIMEOUT" kubectl "$@" </dev/null; }
+fi
 
 # --- memory sanity: each worker holds ~1/WORKERS of the matrix -------------
 mem_bytes() { python3 - "$1" <<'PY'
@@ -177,7 +200,7 @@ sed -i '/^$/d' "$OUT/mpijob.yaml"
 
 # --- submit -------------------------------------------------------------------------
 kc get crd mpijobs.kubeflow.org >/dev/null 2>&1 || { echo "MPI Operator CRD not found — sync week5/k8s/mpi-operator-app.yaml first" >&2; exit 1; }
-kc apply -f - < "$OUT/mpijob.yaml"
+kc_once apply -f - < "$OUT/mpijob.yaml"
 SUBMITTED_AT="$(date -u +%FT%TZ)"
 
 # --- wait: surface scheduling / image problems early --------------------------------

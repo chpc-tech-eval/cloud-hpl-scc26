@@ -144,3 +144,16 @@ PULL_SECRET=ghcr-pull HPL_N=46272 HPL_NB=192 HPL_P=3 HPL_Q=4 CPU_PER_WORKER=6 ME
 Sizing: 2 workers × (6 CPU, 10Gi). N=46,272 puts ≈ 79% of each worker pod's memory into the matrix (≈ 8 GiB per worker). One MPI rank per CPU → 12 ranks, P×Q = 3×4. The worker pods are forced onto different nodes. The MPIJob is deleted after capture, which frees the CPUs. Evidence goes to `evidence/hpl/w5-2node-…/` (mpijob.yaml, placement, per-node files, HPL.dat, manifest, Prometheus incl. network bytes).
 
 Figures: `make_poster_figures.py` draws `fig_scaling_nodes` (1 node × 2/4/6 cores vs 2 nodes × 12 cores) once a two-node run exists.
+
+## Running on k8s-cp-01 (flaky workstation network)
+
+Long sweeps run **on k8s-cp-01** under `nohup`, so a laptop disconnect cannot interrupt a benchmark. kubectl stays on cp, which follows the course rule. The workstation only starts the sweep, checks on it and fetches the evidence.
+
+```bash
+export IMG=ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:<digest>
+week5/scripts/cp-remote.sh start 2node-nb week5/sweeps/2node-nb.sh   # copies scripts + sweep, starts it
+week5/scripts/cp-remote.sh status 2node-nb                           # any time; safe to repeat
+week5/scripts/cp-remote.sh fetch                                     # copy evidence/hpl back (repeatable)
+week5/scripts/cp-remote.sh stop 2node-nb                             # only if you must abort
+```
+The Git commit and dirty state are taken from the workstation at `start` and recorded in every run's `capture.yaml`. A sweep file is plain bash: see `week5/sweeps/2node-nb.sh`.

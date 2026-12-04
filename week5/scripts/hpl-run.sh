@@ -4,7 +4,7 @@
 # RUN ON: WORKSTATION, from the repository root.  kubectl itself executes on
 # k8s-cp-01 over ssh (course rule: no kubeconfig on the workstation).
 #
-# Usage:
+# Usage (CP_SSH=local to run ON k8s-cp-01, see RUNBOOK "Running on k8s-cp-01"):
 #   EXPERIMENT=baseline HPL_N=28000 HPL_NB=128 HPL_P=2 HPL_Q=2 CPU=4 MEM=8Gi \
 #     week5/scripts/hpl-run.sh ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:<64hex> [run-id]
 #
@@ -47,11 +47,31 @@ JOB="$(tr '[:upper:]_.' '[:lower:]--' <<<"$RUN_ID" | cut -c1-63 | sed 's/-*$//')
 OUT="evidence/hpl/${RUN_ID}"
 mkdir -p "$OUT"
 
-JOB_GIT_COMMIT="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
-GIT_DIRTY="$( [[ -z "$(git status --porcelain -- . ':!evidence' 2>/dev/null)" ]] && echo false || echo true )"  # evidence/ excluded
+# On k8s-cp-01 there is no checkout: pass JOB_GIT_COMMIT / GIT_DIRTY from the workstation.
+JOB_GIT_COMMIT="${JOB_GIT_COMMIT:-$(git rev-parse HEAD 2>/dev/null || echo unknown)}"
+GIT_DIRTY="${GIT_DIRTY:-$( [[ -z "$(git status --porcelain -- . ':!evidence' 2>/dev/null)" ]] && echo false || echo true )}"  # evidence/ excluded
 
-# kubectl on k8s-cp-01, with every argument shell-quoted for the remote side.
-kc() { ssh -o BatchMode=yes "$CP_SSH" "$(printf '%q ' kubectl "$@")"; }
+# kubectl on k8s-cp-01 over ssh. Every call has a hard timeout and keep-alives, so a
+# dropped connection (e.g. through the edge jump host) fails fast instead of hanging.
+# Calls that do not read stdin are retried up to 3 times on ssh/timeout failures.
+SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=3)
+KC_TIMEOUT="${KC_TIMEOUT:-180}"
+kc_once() { timeout "$KC_TIMEOUT" ssh "${SSH_OPTS[@]}" "$CP_SSH" "$(printf '%q ' kubectl "$@")"; }
+kc() {
+  local i rc=0
+  for i in 1 2 3; do
+    timeout "$KC_TIMEOUT" ssh "${SSH_OPTS[@]}" "$CP_SSH" "$(printf '%q ' kubectl "$@")" </dev/null && return 0
+    rc=$?; [[ $rc -eq 124 || $rc -eq 255 ]] || return $rc
+    echo "    (kubectl over ssh failed with rc=$rc, retry $i/3)" >&2; sleep 5
+  done
+  return $rc
+}
+# CP_SSH=local: the script itself runs on k8s-cp-01 (e.g. under nohup), so a flaky
+# workstation connection cannot interrupt a benchmark. kubectl is called directly.
+if [[ "$CP_SSH" == "local" ]]; then
+  kc_once() { timeout "$KC_TIMEOUT" kubectl "$@"; }
+  kc()      { timeout "$KC_TIMEOUT" kubectl "$@" </dev/null; }
+fi
 
 # --- sanity: matrix memory vs. pod memory -------------------------------------
 mem_bytes() { python3 - "$1" <<'PY'
@@ -153,8 +173,8 @@ YAML
 sed -i '/^$/d' "$OUT/job.yaml"
 
 # --- submit -------------------------------------------------------------------
-kc create namespace "$NAMESPACE" --dry-run=client -o yaml | kc apply -f - >/dev/null
-kc apply -f - < "$OUT/job.yaml"
+kc create namespace "$NAMESPACE" --dry-run=client -o yaml | kc_once apply -f - >/dev/null
+kc_once apply -f - < "$OUT/job.yaml"
 SUBMITTED_AT="$(date -u +%FT%TZ)"
 
 # --- wait (and surface Pending / ImagePullBackOff early) ----------------------
