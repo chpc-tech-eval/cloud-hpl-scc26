@@ -1,0 +1,110 @@
+pod/acp-smoke-nknds condition met
+[security] unauthenticated request -> HTTP 401 (expect 401)
+[submit] HTTP 202
+[submit] task_id=9a019be1-b75a-4a2e-a71d-a23423fe1229 run_id=dcbde41b-25a4-4233-9e23-e348e491fa70 status=queued
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=running failure_code=None
+[poll] status=failed failure_code=hermes_timeout
+===== TASK DETAIL =====
+{
+  "task_id": "9a019be1-b75a-4a2e-a71d-a23423fe1229",
+  "tenant": "cput-cd-spears",
+  "requested_by": "urn:quantum-platform:user:6cc5c226-7eb7-57dd-892e-c6d83c00ce3f",
+  "kind": "admin_diagnostic",
+  "diagnostic": "quantum-platform-pod-readiness",
+  "conversation_id": null,
+  "input_message_id": null,
+  "created_at": "2026-12-04T19:01:00.725504+00:00",
+  "run_id": "dcbde41b-25a4-4233-9e23-e348e491fa70",
+  "status": "failed",
+  "profile": "admin-readonly",
+  "model": "placeholder-no-approved-endpoint",
+  "runtime_revision": "a566d20d226a8e2ef0747639dc8a3fc1c43f9dba",
+  "session_id": "acp-dcbde41b-25a4-4233-9e23-e348e491fa70",
+  "started_at": "2026-12-04T19:01:01.761839+00:00",
+  "finished_at": "2026-12-04T19:04:02.072451+00:00",
+  "evidence": {
+    "tool": "quantum-platform-pod-readiness",
+    "query": "sum by (condition) (kube_pod_status_ready{namespace=\"quantum-platform\"})",
+    "counts": {
+      "true": 1,
+      "false": 0,
+      "unknown": 0
+    },
+    "namespace": "quantum-platform",
+    "limitation": "Ready counts only; does not measure app health or scrape freshness.",
+    "observed_at": "2026-12-04T19:01:01.852344+00:00",
+    "evaluation_timestamps": [
+      1796410861.849,
+      1796410861.849,
+      1796410861.849
+    ]
+  },
+  "summary": null,
+  "failure_code": "hermes_timeout",
+  "events": [
+    {
+      "id": 1,
+      "kind": "queued",
+      "occurred_at": "2026-12-04T19:01:00.725504+00:00",
+      "data": {
+        "actor": "urn:quantum-platform:user:6cc5c226-7eb7-57dd-892e-c6d83c00ce3f"
+      }
+    },
+    {
+      "id": 2,
+      "kind": "started",
+      "occurred_at": "2026-12-04T19:01:01.761839+00:00",
+      "data": {}
+    },
+    {
+      "id": 3,
+      "kind": "diagnostic_completed",
+      "occurred_at": "2026-12-04T19:01:01.852460+00:00",
+      "data": {
+        "tool": "quantum-platform-pod-readiness"
+      }
+    },
+    {
+      "id": 4,
+      "kind": "failed",
+      "occurred_at": "2026-12-04T19:04:02.072451+00:00",
+      "data": {
+        "code": "hermes_timeout"
+      }
+    }
+  ]
+}
