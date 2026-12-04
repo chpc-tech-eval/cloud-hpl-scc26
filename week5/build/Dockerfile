@@ -46,7 +46,9 @@ FROM rockylinux:9 AS runtime
 
 ENV PATH="/usr/lib64/openmpi/bin:${PATH}" \
     LD_LIBRARY_PATH="/usr/lib64/openmpi/lib:${LD_LIBRARY_PATH:-}" \
-    PMIX_MCA_gds="^ds12,hash"
+    PMIX_MCA_gds="^ds12,hash" \
+    OMPI_MCA_btl_vader_single_copy_mechanism="none" \
+    OMPI_MCA_pmix="^s1,s2,cray,isolated"
 
 RUN dnf -y install --allowerasing openmpi openblas procps-ng && \
     dnf clean all && \
@@ -58,13 +60,14 @@ COPY week5/build/run_hpl.sh /usr/local/bin/run-hpl
 
 WORKDIR /opt/hpl/bin/Linux_OpenBLAS
 
-RUN sed -i 's/^4096/1024/' /opt/hpl/bin/Linux_OpenBLAS/HPL.dat && \
+RUN /bin/bash -o pipefail -c " \
+    sed -i 's/^4096/1024/' /opt/hpl/bin/Linux_OpenBLAS/HPL.dat && \
     sed -i 's/^128/64/' /opt/hpl/bin/Linux_OpenBLAS/HPL.dat && \
-    set -o pipefail && \
     mpirun --allow-run-as-root --oversubscribe -np 4 ./xhpl 2>&1 | tee /tmp/smoke.out && \
     cat /tmp/smoke.out && \
-    grep -qiE "PASSED|residual.*<=.*16\.0.*PASS" /tmp/smoke.out && \
-    rm -f /tmp/smoke.out /opt/hpl/bin/Linux_OpenBLAS/HPL.out
+    ! grep -qi 'FAILED' /tmp/smoke.out && \
+    grep -qi 'PASSED' /tmp/smoke.out && \
+    rm -f /tmp/smoke.out /opt/hpl/bin/Linux_OpenBLAS/HPL.out"
 
 COPY week5/build/HPL.dat /opt/hpl/bin/Linux_OpenBLAS/HPL.dat
 
