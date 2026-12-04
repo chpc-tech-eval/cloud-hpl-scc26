@@ -1,4 +1,4 @@
-FROM rockylinux:9.5 AS builder
+FROM rockylinux:9 AS builder
 
 ARG HPL_VERSION=2.3
 ENV DEBIAN_FRONTEND=noninteractive
@@ -54,7 +54,7 @@ RUN mkdir -p /opt/hpl/bin/Linux_OpenBLAS && \
     make arch=Linux_OpenBLAS -j"$(nproc)" && \
     cp /usr/src/hpl/bin/Linux_OpenBLAS/xhpl /opt/hpl/bin/Linux_OpenBLAS/xhpl
 
-FROM rockylinux:9.5 AS runtime
+FROM rockylinux:9 AS runtime
 
 ENV PATH="/usr/lib64/openmpi/bin:${PATH}" \
     LD_LIBRARY_PATH="/usr/lib64/openmpi/lib:${LD_LIBRARY_PATH:-}"
