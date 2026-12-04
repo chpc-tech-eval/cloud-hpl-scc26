@@ -1,0 +1,5 @@
+edge-01 | SUCCESS 
+api-lb-01 | SUCCESS 
+k8s-worker-02 | SUCCESS 
+k8s-cp-01 | SUCCESS 
+k8s-worker-01 | SUCCESS 
