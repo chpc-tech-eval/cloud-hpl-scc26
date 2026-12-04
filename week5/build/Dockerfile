@@ -21,7 +21,7 @@ WORKDIR /usr/src/hpl
 
 RUN MPI_INC="$(mpicc --showme:compile)" && \
     MPI_LIB="$(mpicc --showme:link)" && \
-    BLAS_INC="$(pkg-config --cflags openblas 2>/dev/null || find /usr/include -maxdepth 2 -name 'cblas.h' -exec dirname {} \; | head -n1 | sed 's|^|-I|')" && \
+    BLAS_INC="$(pkg-config --cflags openblas 2>/dev/null || find /usr/include -name 'cblas.h' -exec dirname {} \; | head -n1 | sed 's|^|-I|')" && \
     BLAS_LIB="$(pkg-config --libs openblas 2>/dev/null || echo '-L/usr/lib64 -lopenblas')" && \
     echo "MPI_INC=$MPI_INC" && \
     echo "MPI_LIB=$MPI_LIB" && \
@@ -50,10 +50,10 @@ F2CDEFS      = -DAdd_ -DF77_INTEGER=int -DStringSunStyle
 HPL_INCLUDES = -I\$(INCdir) -I\$(INCdir)/\$(ARCH) \$(LAinc) \$(MPinc)
 HPL_LIBS     = \$(LAlib) \$(MPlib) -lm
 HPL_COMPILE  = \$(CC) \$(HPL_DEFS) \$(HPL_INCLUDES) \$(CCFLAGS)
-HPL_LINK     = \$(CC) \$(CCFLAGS) \$(HPL_INCLUDES)
+HPL_LINK     = \$(LINKER) \$(LINKFLAGS) \$(HPL_INCLUDES)
 CC           = mpicc
 CCFLAGS      = -O3 -fomit-frame-pointer
-LINKER       = mpif90
+LINKER       = mpicc
 LINKFLAGS    = \$(CCFLAGS)
 ARCHIVER     = ar
 ARFLAGS      = r
@@ -61,7 +61,7 @@ RANLIB       = ranlib
 MAKEINC
 
 RUN make startup arch=Linux_OpenBLAS && \
-    (make arch=Linux_OpenBLAS > /tmp/hpl_make.log 2>&1 || { tail -n 60 /tmp/hpl_make.log; exit 1; }) && \
+    make arch=Linux_OpenBLAS && \
     ls -lh /opt/hpl/bin/Linux_OpenBLAS/xhpl
 
 FROM rockylinux:9 AS runtime
