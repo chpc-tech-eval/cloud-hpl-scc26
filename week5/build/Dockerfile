@@ -8,7 +8,7 @@ RUN dnf -y update && \
     dnf -y install dnf-plugins-core epel-release && \
     dnf config-manager --set-enabled crb && \
     dnf -y install --allowerasing \
-      gcc gcc-gfortran make cmake perl tar gzip bzip2 which procps-ng \
+      gcc gcc-gfortran make pkgconf-pkg-config tar gzip bzip2 which procps-ng \
       openmpi openmpi-devel openblas openblas-devel && \
     dnf clean all
 
@@ -19,7 +19,15 @@ RUN mkdir -p /usr/src/hpl /opt/hpl/bin/Linux_OpenBLAS && \
 
 WORKDIR /usr/src/hpl
 
-RUN cat << 'MAKEINC' > Make.Linux_OpenBLAS
+RUN MPI_INC="$(mpicc --showme:compile)" && \
+    MPI_LIB="$(mpicc --showme:link)" && \
+    BLAS_INC="$(pkg-config --cflags openblas 2>/dev/null || find /usr/include -maxdepth 2 -name 'cblas.h' -exec dirname {} \; | head -n1 | sed 's|^|-I|')" && \
+    BLAS_LIB="$(pkg-config --libs openblas 2>/dev/null || echo '-L/usr/lib64 -lopenblas')" && \
+    echo "MPI_INC=$MPI_INC" && \
+    echo "MPI_LIB=$MPI_LIB" && \
+    echo "BLAS_INC=$BLAS_INC" && \
+    echo "BLAS_LIB=$BLAS_LIB" && \
+    cat << MAKEINC > Make.Linux_OpenBLAS
 SHELL        = /bin/sh
 CD           = cd
 CP           = cp
@@ -29,24 +37,24 @@ RM           = /bin/rm -f
 TOUCH        = touch
 ARCH         = Linux_OpenBLAS
 TOPdir       = /usr/src/hpl
-INCdir       = $(TOPdir)/include
-BINdir       = /opt/hpl/bin/$(ARCH)
-LIBdir       = $(TOPdir)/lib/$(ARCH)
+INCdir       = \$(TOPdir)/include
+BINdir       = /opt/hpl/bin/\$(ARCH)
+LIBdir       = \$(TOPdir)/lib/\$(ARCH)
 HPL_OPTS     =
-HPL_DEFS     = $(HPL_OPTS)
-MPinc        = -I/usr/include/openmpi-x86_64
-MPlib        = -L/usr/lib64/openmpi/lib -lmpi
-LAinc        = -I/usr/include/openblas
-LAlib        = -L/usr/lib64 -lopenblas
+HPL_DEFS     = \$(HPL_OPTS)
+MPinc        = ${MPI_INC}
+MPlib        = ${MPI_LIB}
+LAinc        = ${BLAS_INC}
+LAlib        = ${BLAS_LIB}
 F2CDEFS      = -DAdd_ -DF77_INTEGER=int -DStringSunStyle
-HPL_INCLUDES = -I$(INCdir) -I$(INCdir)/$(ARCH) $(LAinc) $(MPinc)
-HPL_LIBS     = $(LAlib) $(MPlib) -lm
-HPL_COMPILE  = $(CC) $(HPL_DEFS) $(HPL_INCLUDES) $(CCFLAGS)
-HPL_LINK     = $(CC) $(CCFLAGS) $(HPL_INCLUDES)
+HPL_INCLUDES = -I\$(INCdir) -I\$(INCdir)/\$(ARCH) \$(LAinc) \$(MPinc)
+HPL_LIBS     = \$(LAlib) \$(MPlib) -lm
+HPL_COMPILE  = \$(CC) \$(HPL_DEFS) \$(HPL_INCLUDES) \$(CCFLAGS)
+HPL_LINK     = \$(CC) \$(CCFLAGS) \$(HPL_INCLUDES)
 CC           = mpicc
 CCFLAGS      = -O3 -fomit-frame-pointer
 LINKER       = mpif90
-LINKFLAGS    = $(CCFLAGS)
+LINKFLAGS    = \$(CCFLAGS)
 ARCHIVER     = ar
 ARFLAGS      = r
 RANLIB       = ranlib
