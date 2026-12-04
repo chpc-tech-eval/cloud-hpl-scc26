@@ -1,7 +1,7 @@
 # Adapted from nyameko/infra-hpc-qc-k8s argocd/resources/agent-control-plane.
 # Changes: API reachable only from student-platform pods labelled acp-client=true;
-# Prometheus selector matches kube-prometheus-stack; NO model egress until the
-# approved A100/H200 endpoint (single IP/32 + port) is known.
+# Prometheus selector matches kube-prometheus-stack; model egress ONLY to the
+# in-cluster model service (model-serving, app=llm, TCP 8080).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -143,3 +143,28 @@ spec:
     ports:
     - protocol: TCP
       port: 9090
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: acp-model-egress
+  annotations:
+    argocd.argoproj.io/sync-wave: '-2'
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: agent-control-plane
+      acp-role: worker
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: model-serving
+      podSelector:
+        matchLabels:
+          app: llm
+    ports:
+    - protocol: TCP
+      port: 8080

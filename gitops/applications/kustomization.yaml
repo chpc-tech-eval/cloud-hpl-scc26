@@ -16,3 +16,4 @@ resources:
   - mpi-operator.yaml
   - acp-diagnostic-target.yaml
   - agent-control-plane.yaml
+  - model-serving.yaml

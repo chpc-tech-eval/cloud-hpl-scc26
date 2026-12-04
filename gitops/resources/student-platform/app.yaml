@@ -9,19 +9,24 @@ spec:
     matchLabels: { app: student-platform }
   template:
     metadata:
-      labels: { app: student-platform }
+      labels: { app: student-platform, acp-client: "true" }   # acp-client: allowed by ACP's ingress policy
     spec:
+      securityContext: { fsGroup: 1000 }   # image runs as user node (1000): can read the signing key
       imagePullSecrets:              # GHCR package is private: sealed secret in ghcr-pull-sealed.yaml
         - name: ghcr-pull
       containers:
         - name: app
-          image: ghcr.io/chpc-tech-eval/cloud-hpl-scc26/student-platform@sha256:1f22ef7f95d836fec16f018c855cbf9f533aa22c60278ab0313698f479bbbbd9
+          image: ghcr.io/chpc-tech-eval/cloud-hpl-scc26/student-platform@sha256:ab45969a682664334951c31a68ad2c302925d41bade1845ace6eba24067400fb
           ports:
             - containerPort: 8080
           env:
             - { name: TEAM_NAME, value: "CPUT CD Spears" }
             - { name: TEAM_SLUG, value: "cput-cd-spears" }
-            - { name: GIT_SHA, value: "4cdf177" }
+            - { name: GIT_SHA, value: "b4cddb1" }
+            - { name: ACP_URL, value: "http://agent-control-plane-api.agent-control-plane.svc.cluster.local:8080" }
+            - { name: ACP_TENANT, value: "cput-cd-spears" }
+            - { name: ACP_SIGNING_KEY_FILE, value: /var/run/acp-signing/private.pem }
+            - { name: ACP_ADMIN_USERNAMES, value: "poster-test" }   # comma-separated platform usernames allowed to run diagnostics
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef: { name: student-platform-secrets, key: DATABASE_URL }
@@ -39,6 +44,11 @@ spec:
             limits: { memory: 256Mi }
           securityContext:
             allowPrivilegeEscalation: false
+          volumeMounts:
+            - { name: acp-signing, mountPath: /var/run/acp-signing, readOnly: true }
+      volumes:
+        - name: acp-signing
+          secret: { secretName: acp-signing, defaultMode: 0440 }
 ---
 apiVersion: v1
 kind: Service
