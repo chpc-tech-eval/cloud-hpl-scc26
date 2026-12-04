@@ -95,6 +95,10 @@ def sort_key(r: dict, key: str):
     return r[key]
 
 
+EXP_NAMES = {"2nodenb": "two nodes", "2node": "two nodes", "baseline": "one node",
+             "nb": "one node", "cpu": "one node", "scaling": "one vs two nodes"}
+
+
 def save(fig, out: pathlib.Path, stem: str) -> None:
     for ext in ("svg", "pdf", "png"):
         fig.savefig(out / f"{stem}.{ext}", dpi=300, bbox_inches="tight")
@@ -119,7 +123,10 @@ def fig_gflops(exp: str, rs: list[dict], out: pathlib.Path, rpeak_core: float | 
         ax.annotate(f"{meds[i]:.1f}", (i, max(vals)), xytext=(0, 8), textcoords="offset points",
                     ha="center", va="bottom", fontsize=14, color=INK)
     fixed = rs[0]
-    const = {"NB": f"N={fixed['N']:,}, P×Q={fixed['P']}×{fixed['Q']}, CPU={fixed['cpu_limit']}",
+    ns = sorted({r["N"] for r in rs})
+    n_txt = f"N={ns[0]:,}" if len(ns) == 1 else f"N={ns[0]:,}–{ns[-1]:,} (80% memory rule, multiple of NB)"
+    nodes_txt = f"{fixed['nodes']} nodes, " if (fixed.get("nodes") or 1) > 1 else ""
+    const = {"NB": f"{nodes_txt}{n_txt}, P×Q={fixed['P']}×{fixed['Q']}, {cpu_cores(fixed['cpu_limit']):g} cores",
              "N": f"NB={fixed['NB']}, P×Q={fixed['P']}×{fixed['Q']}, CPU={fixed['cpu_limit']}",
              "grid": f"N={fixed['N']:,}, NB={fixed['NB']}, CPU={fixed['cpu_limit']}",
              "cpu_limit": f"N={fixed['N']:,}, NB={fixed['NB']}, one MPI rank per CPU"}[key]
@@ -129,7 +136,7 @@ def fig_gflops(exp: str, rs: list[dict], out: pathlib.Path, rpeak_core: float | 
     n_runs = sum(len(g) for g in groups.values())
     what = {"NB": "block size NB", "N": "problem size N", "grid": "process grid", "cpu_limit": "CPU allocation"}[key]
     ax.set_title(f"HPL throughput vs {what}"
-                 f"  ·  {exp}", loc="left")
+                 f"  ·  {EXP_NAMES.get(exp, exp)}", loc="left")
     note = f"Bars: median of residual-PASS runs; dots: individual runs (n={n_runs}). Held constant: {const}."
     if rpeak_core:
         effs = [m / (g[0]["ranks"] * rpeak_core) * 100 for m, g in zip(meds, groups.values())]
@@ -162,7 +169,10 @@ def fig_scaling(rs: list[dict], out: pathlib.Path, rpeak_core: float | None) -> 
     ax.set_ylim(0, max(max(x["gflops"] for x in rs) * 1.18, 1))
     ax.set_title("HPL throughput vs cores: one node and two nodes", loc="left")
     ns = sorted({f"{x['N']:,}" for x in rs})
+    two_nb = sorted({r["NB"] for r in rs if (r["nodes"] or 1) > 1})
     note = (f"Bars: median of residual-PASS runs; dots: individual runs (n={len(rs)}). One MPI rank per core. "
+            + (f"Two-node bar uses the best block size from the NB sweep (NB={two_nb[0]}). " if len(two_nb) == 1 else "")
+            + 
             f"Problem sizes used: N = {', '.join(ns)} (larger N on two nodes uses the extra memory).")
     if rpeak_core:
         effs = [m / (k[1] * rpeak_core) * 100 for m, k in zip(meds, keys)]
@@ -223,6 +233,9 @@ def fig_telemetry(r: dict, out: pathlib.Path) -> bool:
     axes[0].text((t1 - t0) / 2, 0.08 * axes[0].get_ylim()[1], "HPL run window (shaded)",
                  ha="center", va="bottom", fontsize=11, color=INK2)
     axes[-1].set_xlabel("seconds from HPL start (Prometheus, 15 s step)")
+    fig.text(0.01, -0.02, "CPU is a 1-minute rate, so the curve lags the real start and stop by up to ~60 s; "
+             "HPL ranks are fully busy for the whole shaded window. Limits shown are the pods' totals.",
+             ha="left", va="top", fontsize=11, color=INK2, wrap=True)
     fig.suptitle(f"Telemetry for run {r['run_id']}", x=0.01, ha="left", fontsize=15)
     fig.tight_layout()
     save(fig, out, f"fig_telemetry_{r['run_id']}")
@@ -266,13 +279,21 @@ def main() -> None:
 
     by_exp: dict[str, list[dict]] = {}
     for r in ok:
-        by_exp.setdefault(r["experiment"], []).append(r)
+        by_exp.setdefault("2nodenb" if r["experiment"] == "2node" else r["experiment"], []).append(r)
     for exp, rs in by_exp.items():
         if len(rs) >= 2 and len({config_label(r, varied_param(rs)) for r in rs}) >= 2:
             fig_gflops(exp, rs, out, a.rpeak_per_core)
             print(f"  fig_gflops_{exp}: {len(rs)} runs")
 
-    scal = [r for r in ok if r["experiment"] in ("baseline", "cpu", "2node")]
+    one = [r for r in ok if (r["nodes"] or 1) == 1 and r["experiment"] in ("baseline", "cpu", "scaling")]
+    two = [r for r in ok if (r["nodes"] or 1) > 1]
+    if two:
+        nbs = {}
+        for r in two:
+            nbs.setdefault(r["NB"], []).append(r["gflops"])
+        best_nb = max(nbs, key=lambda k: statistics.median(nbs[k]))
+        two = [r for r in two if r["NB"] == best_nb]
+    scal = one + two
     if any(r["nodes"] and r["nodes"] > 1 for r in scal) and len({(r["nodes"], r["ranks"]) for r in scal}) >= 2:
         fig_scaling(scal, out, a.rpeak_per_core)
         print("  fig_scaling_nodes")

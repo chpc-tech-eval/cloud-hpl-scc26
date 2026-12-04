@@ -1,0 +1,67 @@
+Capacity:
+  cpu:                8
+  ephemeral-storage:  103662572Ki
+  hugepages-1Gi:      0
+  hugepages-2Mi:      0
+  memory:             16112672Ki
+  pods:               110
+Allocatable:
+  cpu:                8
+  ephemeral-storage:  95535426198
+  hugepages-1Gi:      0
+  hugepages-2Mi:      0
+  memory:             16010272Ki
+  pods:               110
+System Info:
+  Machine ID:                 8fbe29c08ede4c78a6bfdfc1139e2855
+  System UUID:                8fbe29c0-8ede-4c78-a6bf-dfc1139e2855
+  Boot ID:                    d3ddaa63-452a-40a0-96c6-bf54f64ad9a1
+  Kernel Version:             5.14.0-503.14.1.el9_5.x86_64
+  OS Image:                   Rocky Linux 9.5 (Blue Onyx)
+  Operating System:           linux
+  Architecture:               amd64
+  Container Runtime Version:  containerd://2.4.2
+  Kubelet Version:            v1.36.4
+PodCIDR:                      10.244.2.0/24
+PodCIDRs:                     10.244.2.0/24
+Non-terminated Pods:          (28 in total)
+  Namespace                   Name                                                      CPU Requests  CPU Limits  Memory Requests  Memory Limits  Age
+  ---------                   ----                                                      ------------  ----------  ---------------  -------------  ---
+  argocd                      argocd-applicationset-controller-58bb5c7479-44fbm         0 (0%)        0 (0%)      0 (0%)           0 (0%)         43d
+  argocd                      argocd-dex-server-dd6b85d9c-k57b4                         0 (0%)        0 (0%)      0 (0%)           0 (0%)         43d
+  argocd                      argocd-redis-869b85489d-qz7pf                             0 (0%)        0 (0%)      0 (0%)           0 (0%)         43d
+  argocd                      argocd-server-7474bb8f76-s2x64                            0 (0%)        0 (0%)      0 (0%)           0 (0%)         43d
+  cert-manager                cert-manager-76ffbfcbfc-qmwln                             0 (0%)        0 (0%)      0 (0%)           0 (0%)         42d
+  cert-manager                cert-manager-cainjector-6468bc96c7-2vcjw                  0 (0%)        0 (0%)      0 (0%)           0 (0%)         42d
+  cert-manager                cert-manager-webhook-558c6d4f4d-5p76n                     0 (0%)        0 (0%)      0 (0%)           0 (0%)         42d
+  cilium-test-1               client3-58f7994d44-2rscj                                  0 (0%)        0 (0%)      0 (0%)           0 (0%)         44d
+  cilium-test-1               echo-other-node-5769bd665b-c4cgg                          0 (0%)        0 (0%)      0 (0%)           0 (0%)         44d
+  cilium-test-1               host-netns-6rr9d                                          0 (0%)        0 (0%)      0 (0%)           0 (0%)         44d
+  cilium-test-ccnp2           client-ccnp-77f56ccfc4-95vlx                              0 (0%)        0 (0%)      0 (0%)           0 (0%)         44d
+  default                     ingress-test-5979fdbbf4-mjj6g                             0 (0%)        0 (0%)      0 (0%)           0 (0%)         42d
+  hpl-bench                   w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204t08-worker-1    6 (75%)       6 (75%)     10Gi (65%)       10Gi (65%)     2m13s
+  kube-system                 cilium-envoy-lxw4r                                        0 (0%)        0 (0%)      0 (0%)           0 (0%)         44d
+  kube-system                 cilium-kzkvk                                              100m (1%)     1 (12%)     10Mi (0%)        1Gi (6%)       44d
+  kube-system                 cilium-operator-7b76dc94dd-6mp9h                          0 (0%)        0 (0%)      0 (0%)           0 (0%)         44d
+  kube-system                 kube-proxy-tz9bf                                          0 (0%)        0 (0%)      0 (0%)           0 (0%)         44d
+  kube-system                 openstack-cinder-csi-nodeplugin-jxrbz                     0 (0%)        0 (0%)      0 (0%)           0 (0%)         42d
+  kube-system                 sealed-secrets-controller-58949dbc76-7g45m                0 (0%)        0 (0%)      0 (0%)           0 (0%)         43d
+  monitoring                  monitoring-kube-prometheus-operator-684f4ffc87-5gl98      0 (0%)        0 (0%)      0 (0%)           0 (0%)         39d
+  monitoring                  monitoring-kube-state-metrics-764584797b-wqmtl            0 (0%)        0 (0%)      0 (0%)           0 (0%)         39d
+  monitoring                  monitoring-prometheus-node-exporter-tglbh                 0 (0%)        0 (0%)      0 (0%)           0 (0%)         39d
+  monitoring                  prometheus-monitoring-kube-prometheus-prometheus-0        250m (3%)     0 (0%)      512Mi (3%)       2Gi (13%)      39d
+  mpi-operator                mpi-operator-8558d985-bpvnl                               0 (0%)        0 (0%)      0 (0%)           0 (0%)         32m
+  student-platform            postgres-0                                                100m (1%)     0 (0%)      256Mi (1%)       512Mi (3%)     22d
+  student-platform            student-platform-66d9d5ccb8-7bjmv                         50m (0%)      0 (0%)      128Mi (0%)       256Mi (1%)     22d
+  traefik                     traefik-85546bbbcd-hcz2g                                  0 (0%)        0 (0%)      0 (0%)           0 (0%)         42d
+  wazuh                       wazuh-dashboard-68d5d9995c-gws8n                          250m (3%)     500m (6%)   512Mi (3%)       1Gi (6%)       37d
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests       Limits
+  --------           --------       ------
+  cpu                6750m (84%)    7500m (93%)
+  memory             11658Mi (74%)  15104Mi (96%)
+  ephemeral-storage  0 (0%)         0 (0%)
+  hugepages-1Gi      0 (0%)         0 (0%)
+  hugepages-2Mi      0 (0%)         0 (0%)
+Events:              <none>

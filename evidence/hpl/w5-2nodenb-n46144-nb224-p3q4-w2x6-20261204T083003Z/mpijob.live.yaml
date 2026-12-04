@@ -1,0 +1,195 @@
+apiVersion: kubeflow.org/v2beta1
+kind: MPIJob
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"kubeflow.org/v2beta1","kind":"MPIJob","metadata":{"annotations":{"scc.chpc/git-dirty":"true","scc.chpc/job-git-commit":"5309d0e6d542992024584179e95c17cef147b128","scc.chpc/run-id":"w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204T083003Z"},"labels":{"app.kubernetes.io/name":"hpl-runner","scc.chpc/experiment":"2nodenb"},"name":"w5-2n-nb224-20261204t083003z","namespace":"hpl-bench"},"spec":{"launcherCreationPolicy":"WaitForWorkersReady","mpiImplementation":"OpenMPI","mpiReplicaSpecs":{"Launcher":{"replicas":1,"restartPolicy":"Never","template":{"metadata":{"labels":{"scc.chpc/role":"launcher","scc.chpc/run":"w5-2n-nb224-20261204t083003z"}},"spec":{"containers":[{"env":[{"name":"RUN_ID","value":"w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204T083003Z"},{"name":"EXPERIMENT","value":"2nodenb"},{"name":"IMAGE_DIGEST","value":"sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f"},{"name":"JOB_GIT_COMMIT","value":"5309d0e6d542992024584179e95c17cef147b128"},{"name":"HPL_N","value":"46144"},{"name":"HPL_NB","value":"224"},{"name":"HPL_P","value":"3"},{"name":"HPL_Q","value":"4"},{"name":"MPI_RANKS","value":"12"},{"name":"WORKERS","value":"2"},{"name":"CPU_PER_WORKER","value":"6"},{"name":"MEMORY_PER_WORKER","value":"10Gi"},{"name":"CPU_REQUEST_MILLI","value":"12000"},{"name":"CPU_LIMIT_MILLI","value":"12000"},{"name":"MEMORY_REQUEST_MI","value":"20480"},{"name":"MEMORY_LIMIT_MI","value":"20480"},{"name":"NODE_NAME","valueFrom":{"fieldRef":{"fieldPath":"spec.nodeName"}}},{"name":"POD_NAME","valueFrom":{"fieldRef":{"fieldPath":"metadata.name"}}},{"name":"POD_NAMESPACE","valueFrom":{"fieldRef":{"fieldPath":"metadata.namespace"}}}],"image":"ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f","name":"launcher","resources":{"limits":{"cpu":"500m","memory":"512Mi"},"requests":{"cpu":"500m","memory":"512Mi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]}}}],"imagePullSecrets":[{"name":"ghcr-pull"}],"securityContext":{"runAsNonRoot":true,"runAsUser":1000}}}},"Worker":{"replicas":2,"restartPolicy":"Never","template":{"metadata":{"labels":{"scc.chpc/role":"worker","scc.chpc/run":"w5-2n-nb224-20261204t083003z"}},"spec":{"affinity":{"nodeAffinity":{"requiredDuringSchedulingIgnoredDuringExecution":{"nodeSelectorTerms":[{"matchExpressions":[{"key":"kubernetes.io/hostname","operator":"In","values":["k8s-worker-01.novalocal","k8s-worker-02.novalocal"]}]}]}},"podAntiAffinity":{"requiredDuringSchedulingIgnoredDuringExecution":[{"labelSelector":{"matchLabels":{"scc.chpc/role":"worker","scc.chpc/run":"w5-2n-nb224-20261204t083003z"}},"topologyKey":"kubernetes.io/hostname"}]}},"containers":[{"args":["-De","-f","/home/hpl/.sshd_config"],"command":["/usr/sbin/sshd"],"image":"ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f","name":"hpl","readinessProbe":{"periodSeconds":2,"tcpSocket":{"port":2222}},"resources":{"limits":{"cpu":"6","memory":"10Gi"},"requests":{"cpu":"6","memory":"10Gi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]}},"volumeMounts":[{"mountPath":"/dev/shm","name":"dshm"}]}],"imagePullSecrets":[{"name":"ghcr-pull"}],"securityContext":{"runAsNonRoot":true,"runAsUser":1000},"volumes":[{"emptyDir":{"medium":"Memory","sizeLimit":"1Gi"},"name":"dshm"}]}}}},"runPolicy":{"activeDeadlineSeconds":3600,"backoffLimit":0,"cleanPodPolicy":"None","ttlSecondsAfterFinished":3600},"slotsPerWorker":6,"sshAuthMountPath":"/home/hpl/.ssh"}}
+    scc.chpc/git-dirty: "true"
+    scc.chpc/job-git-commit: 5309d0e6d542992024584179e95c17cef147b128
+    scc.chpc/run-id: w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204T083003Z
+  creationTimestamp: "2026-12-04T08:30:03Z"
+  generation: 1
+  labels:
+    app.kubernetes.io/name: hpl-runner
+    scc.chpc/experiment: 2nodenb
+  name: w5-2n-nb224-20261204t083003z
+  namespace: hpl-bench
+  resourceVersion: "11871080"
+  uid: 8cd58aa8-8983-4978-911d-b2cf1b4b5ff0
+spec:
+  launcherCreationPolicy: WaitForWorkersReady
+  mpiImplementation: OpenMPI
+  mpiReplicaSpecs:
+    Launcher:
+      replicas: 1
+      restartPolicy: Never
+      template:
+        metadata:
+          labels:
+            scc.chpc/role: launcher
+            scc.chpc/run: w5-2n-nb224-20261204t083003z
+        spec:
+          containers:
+          - env:
+            - name: RUN_ID
+              value: w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204T083003Z
+            - name: EXPERIMENT
+              value: 2nodenb
+            - name: IMAGE_DIGEST
+              value: sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f
+            - name: JOB_GIT_COMMIT
+              value: 5309d0e6d542992024584179e95c17cef147b128
+            - name: HPL_N
+              value: "46144"
+            - name: HPL_NB
+              value: "224"
+            - name: HPL_P
+              value: "3"
+            - name: HPL_Q
+              value: "4"
+            - name: MPI_RANKS
+              value: "12"
+            - name: WORKERS
+              value: "2"
+            - name: CPU_PER_WORKER
+              value: "6"
+            - name: MEMORY_PER_WORKER
+              value: 10Gi
+            - name: CPU_REQUEST_MILLI
+              value: "12000"
+            - name: CPU_LIMIT_MILLI
+              value: "12000"
+            - name: MEMORY_REQUEST_MI
+              value: "20480"
+            - name: MEMORY_LIMIT_MI
+              value: "20480"
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            image: ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f
+            name: launcher
+            resources:
+              limits:
+                cpu: 500m
+                memory: 512Mi
+              requests:
+                cpu: 500m
+                memory: 512Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                - ALL
+          imagePullSecrets:
+          - name: ghcr-pull
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+    Worker:
+      replicas: 2
+      restartPolicy: Never
+      template:
+        metadata:
+          labels:
+            scc.chpc/role: worker
+            scc.chpc/run: w5-2n-nb224-20261204t083003z
+        spec:
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                    - k8s-worker-01.novalocal
+                    - k8s-worker-02.novalocal
+            podAntiAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+              - labelSelector:
+                  matchLabels:
+                    scc.chpc/role: worker
+                    scc.chpc/run: w5-2n-nb224-20261204t083003z
+                topologyKey: kubernetes.io/hostname
+          containers:
+          - args:
+            - -De
+            - -f
+            - /home/hpl/.sshd_config
+            command:
+            - /usr/sbin/sshd
+            image: ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f
+            name: hpl
+            readinessProbe:
+              periodSeconds: 2
+              tcpSocket:
+                port: 2222
+            resources:
+              limits:
+                cpu: "6"
+                memory: 10Gi
+              requests:
+                cpu: "6"
+                memory: 10Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                - ALL
+            volumeMounts:
+            - mountPath: /dev/shm
+              name: dshm
+          imagePullSecrets:
+          - name: ghcr-pull
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+          volumes:
+          - emptyDir:
+              medium: Memory
+              sizeLimit: 1Gi
+            name: dshm
+  runLauncherAsWorker: false
+  runPolicy:
+    activeDeadlineSeconds: 3600
+    backoffLimit: 0
+    cleanPodPolicy: None
+    suspend: false
+    ttlSecondsAfterFinished: 3600
+  slotsPerWorker: 6
+  sshAuthMountPath: /home/hpl/.ssh
+status:
+  completionTime: "2026-12-04T08:31:56Z"
+  conditions:
+  - lastTransitionTime: "2026-12-04T08:30:03Z"
+    lastUpdateTime: "2026-12-04T08:30:03Z"
+    message: MPIJob hpl-bench/w5-2n-nb224-20261204t083003z is created.
+    reason: MPIJobCreated
+    status: "True"
+    type: Created
+  - lastTransitionTime: "2026-12-04T08:30:06Z"
+    lastUpdateTime: "2026-12-04T08:30:06Z"
+    message: MPIJob hpl-bench/w5-2n-nb224-20261204t083003z is running.
+    reason: MPIJobRunning
+    status: "False"
+    type: Running
+  - lastTransitionTime: "2026-12-04T08:31:56Z"
+    lastUpdateTime: "2026-12-04T08:31:56Z"
+    message: MPIJob hpl-bench/w5-2n-nb224-20261204t083003z successfully completed.
+    reason: MPIJobSucceeded
+    status: "True"
+    type: Succeeded
+  replicaStatuses:
+    Launcher:
+      succeeded: 1
+    Worker: {}
+  startTime: "2026-12-04T08:30:03Z"

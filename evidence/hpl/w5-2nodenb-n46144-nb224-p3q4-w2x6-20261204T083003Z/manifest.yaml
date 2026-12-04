@@ -1,0 +1,55 @@
+schema_version: "1.0"
+run_id: "w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204T083003Z"
+experiment: "2nodenb"
+git_commit: "f973f145bc7873173912bb43386fb4d59297d130"
+job_git_commit: "5309d0e6d542992024584179e95c17cef147b128"
+image_digest: "sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f"
+execution:
+  platform: kubernetes
+  node_count: 2
+  mpi_hosts: "w5-2n-nb224-20261204t083003z-worker-0.w5-2n-nb224-20261204t083003z.hpl-bench.svc,w5-2n-nb224-20261204t083003z-worker-1.w5-2n-nb224-20261204t083003z.hpl-bench.svc"
+  workers: 2
+  cpu_per_worker: "6"
+  memory_per_worker: "10Gi"
+  node_name: "k8s-worker-01.novalocal"
+  pod_name: "w5-2n-nb224-20261204t083003z-launcher-96thl"
+  namespace: "hpl-bench"
+  cpu_request: "12000m"
+  memory_request: "20480Mi"
+  cpu_limit: "12000m"
+  memory_limit: "20480Mi"
+  mpi_ranks: 12
+  mpirun_command: "mpirun --prefix /usr/lib64/openmpi --wdir /work -x OPENBLAS_NUM_THREADS -x OMP_NUM_THREADS -x HPL_N -x HPL_NB -x HPL_P -x HPL_Q -x HPL_PMAP -x HPL_PFACT -x HPL_NBMIN -x HPL_NDIV -x HPL_RFACT -x HPL_BCAST -x HPL_DEPTH -x HPL_SWAP --mca btl tcp,self,vader --mca btl_vader_single_copy_mechanism none --mca btl_tcp_if_include eth0 --mca oob_tcp_if_include eth0 --bind-to none -np 12 /usr/local/bin/run-hpl --rank"
+  visible_cpus: "0-7"
+  cgroup_cpu_max: "50000 100000"
+  cpu_model: "Intel Xeon Processor (Cascadelake)"
+  cpu_flags: {avx: true, avx2: true, fma: true, avx512f: true}
+hpl:
+  N: 46144
+  NB: 224
+  P: 3
+  Q: 4
+  PMAP: 0
+  PFACT: 2
+  NBMIN: 4
+  NDIV: 2
+  RFACT: 2
+  BCAST: 1
+  DEPTH: 1
+  SWAP: 2
+  variant: "WR11R2R4"
+  hpl_dat_sha256: "6a04e6564ee9ffbf450c13e290ea2ab5fecd0e24233c4a18ffbe09bd7d5ffc6f"
+software:
+  hpl: "HPLinpack 2.3"
+  blas: "openblas-serial-0.3.29-1.el9"
+  mpi: "openmpi-4.1.1-7.el9"
+  mpirun_version: "mpirun (Open MPI) 4.1.1"
+result:
+  status: "completed"
+  mpirun_exit_code: 0
+  time_seconds: 99.40
+  gflops: 6.5901e+02
+  residual: 1.44814612e-03
+  residual_check: PASS
+telemetry:
+  prometheus_window: "2026-12-04T08:30:06Z/2026-12-04T08:31:53Z"

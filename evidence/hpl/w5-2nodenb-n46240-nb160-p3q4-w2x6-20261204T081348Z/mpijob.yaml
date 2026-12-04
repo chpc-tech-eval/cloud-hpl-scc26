@@ -1,0 +1,104 @@
+apiVersion: kubeflow.org/v2beta1
+kind: MPIJob
+metadata:
+  name: w5-2nodenb-n46240-nb160-p3q4-w2x6-20261204t08
+  namespace: hpl-bench
+  labels:
+    app.kubernetes.io/name: hpl-runner
+    scc.chpc/experiment: "2nodenb"
+  annotations:
+    scc.chpc/run-id: "w5-2nodenb-n46240-nb160-p3q4-w2x6-20261204T081348Z"
+    scc.chpc/job-git-commit: "7b7dde8364fc1adc70de0d43b45da79d896be252"
+    scc.chpc/git-dirty: "true"
+spec:
+  slotsPerWorker: 6
+  sshAuthMountPath: /home/hpl/.ssh
+  launcherCreationPolicy: WaitForWorkersReady
+  mpiImplementation: OpenMPI
+  runPolicy:
+    cleanPodPolicy: None            # keep pods until evidence is captured; script deletes the job
+    ttlSecondsAfterFinished: 3600   # safety net if the script is interrupted
+    activeDeadlineSeconds: 3600
+    backoffLimit: 0
+  mpiReplicaSpecs:
+    Launcher:
+      replicas: 1
+      restartPolicy: Never
+      template:
+        metadata:
+          labels: {scc.chpc/run: "w5-2nodenb-n46240-nb160-p3q4-w2x6-20261204t08", scc.chpc/role: launcher}
+        spec:
+          imagePullSecrets: [{name: "ghcr-pull"}]
+          securityContext: {runAsNonRoot: true, runAsUser: 1000}
+          containers:
+            - name: launcher
+              image: "ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f"
+              securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: ["ALL"]}}
+              resources:
+                requests: {cpu: 500m, memory: 512Mi}
+                limits:   {cpu: 500m, memory: 512Mi}
+              env:
+                - {name: RUN_ID, value: "w5-2nodenb-n46240-nb160-p3q4-w2x6-20261204T081348Z"}
+                - {name: EXPERIMENT, value: "2nodenb"}
+                - {name: IMAGE_DIGEST, value: "sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f"}
+                - {name: JOB_GIT_COMMIT, value: "7b7dde8364fc1adc70de0d43b45da79d896be252"}
+                - {name: HPL_N, value: "46240"}
+                - {name: HPL_NB, value: "160"}
+                - {name: HPL_P, value: "3"}
+                - {name: HPL_Q, value: "4"}
+                - {name: MPI_RANKS, value: "12"}
+                - {name: WORKERS, value: "2"}
+                - {name: CPU_PER_WORKER, value: "6"}
+                - {name: MEMORY_PER_WORKER, value: "10Gi"}
+                # totals across all workers (what the ranks actually get)
+                - {name: CPU_REQUEST_MILLI, value: "12000"}
+                - {name: CPU_LIMIT_MILLI, value: "12000"}
+                - {name: MEMORY_REQUEST_MI, value: "20480"}
+                - {name: MEMORY_LIMIT_MI, value: "20480"}
+                - name: NODE_NAME
+                  valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+                - name: POD_NAME
+                  valueFrom: {fieldRef: {fieldPath: metadata.name}}
+                - name: POD_NAMESPACE
+                  valueFrom: {fieldRef: {fieldPath: metadata.namespace}}
+    Worker:
+      replicas: 2
+      restartPolicy: Never
+      template:
+        metadata:
+          labels: {scc.chpc/run: "w5-2nodenb-n46240-nb160-p3q4-w2x6-20261204t08", scc.chpc/role: worker}
+        spec:
+          imagePullSecrets: [{name: "ghcr-pull"}]
+          securityContext: {runAsNonRoot: true, runAsUser: 1000}
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: In
+                        values:
+                        - k8s-worker-01.novalocal
+                        - k8s-worker-02.novalocal
+            podAntiAffinity:              # one worker per node
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels: {scc.chpc/run: "w5-2nodenb-n46240-nb160-p3q4-w2x6-20261204t08", scc.chpc/role: worker}
+          containers:
+            - name: hpl
+              image: "ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f"
+              command: ["/usr/sbin/sshd"]
+              args: ["-De", "-f", "/home/hpl/.sshd_config"]
+              securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: ["ALL"]}}
+              readinessProbe:              # launcher is created only after sshd answers
+                tcpSocket: {port: 2222}
+                periodSeconds: 2
+              resources:                   # requests == limits -> Guaranteed QoS
+                requests: {cpu: "6", memory: "10Gi"}
+                limits:   {cpu: "6", memory: "10Gi"}
+              volumeMounts:
+                - {name: dshm, mountPath: /dev/shm}
+          volumes:
+            - name: dshm
+              emptyDir: {medium: Memory, sizeLimit: 1Gi}

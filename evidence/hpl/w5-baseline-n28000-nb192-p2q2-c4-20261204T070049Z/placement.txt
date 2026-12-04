@@ -1,0 +1,7 @@
+NAME                                                          STATUS     COMPLETIONS   DURATION   AGE    CONTAINERS   IMAGES                                                                                                                      SELECTOR
+job.batch/w5-baseline-n28000-nb192-p2q2-c4-20261204t064243z   Complete   1/1           90s        19m    hpl          ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:c18b4baee73997c20e8aa0b5dd09cc171c9c2b1457f7aa8d20cab52e435bce21   batch.kubernetes.io/controller-uid=6f0f8922-c626-49e2-9efe-7e8f9b28e47c
+job.batch/w5-baseline-n28000-nb192-p2q2-c4-20261204t070049z   Complete   1/1           88s        108s   hpl          ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:b98dc81e37be172b726bf08d3f13ad6d9aa23fc53138ae0907ca4702a2eea76c   batch.kubernetes.io/controller-uid=4a4bba46-8113-4037-9d17-9da339ddeba9
+
+NAME                                                          READY   STATUS      RESTARTS   AGE    IP           NODE                      NOMINATED NODE   READINESS GATES
+pod/w5-baseline-n28000-nb192-p2q2-c4-20261204t064243z-wf582   0/1     Completed   0          19m    10.0.2.117   k8s-worker-01.novalocal   <none>           <none>
+pod/w5-baseline-n28000-nb192-p2q2-c4-20261204t070049z-gzqhf   0/1     Completed   0          108s   10.0.2.113   k8s-worker-01.novalocal   <none>           <none>

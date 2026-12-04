@@ -1,0 +1,155 @@
+===== BEGIN HPL.dat =====
+HPLinpack benchmark input file
+Innovative Computing Laboratory, University of Tennessee
+HPL.out      output file name (if any)
+6            device out (6=stdout,7=stderr,file)
+1            # of problems sizes (N)
+46336     Ns
+1            # of NBs
+256    NBs
+0            PMAP process mapping (0=Row-,1=Column-major)
+1            # of process grids (P x Q)
+3     Ps
+4     Qs
+16.0         threshold
+1            # of panel fact
+2            PFACTs (0=left, 1=Crout, 2=Right)
+1            # of recursive stopping criterium
+4            NBMINs (>= 1)
+1            # of panels in recursion
+2            NDIVs
+1            # of recursive panel fact
+2            RFACTs (0=left, 1=Crout, 2=Right)
+1            # of broadcast
+1            BCASTs (0=1rg,1=1rM,2=2rg,3=2rM,4=Lng,5=LnM)
+1            # of lookahead depth
+1            DEPTHs (>=0)
+2            SWAP (0=bin-exch,1=long,2=mix)
+64           swapping threshold
+0            L1 in (0=transposed,1=no-transposed) form
+0            U  in (0=transposed,1=no-transposed) form
+1            Equilibration (0=no,1=yes)
+8            memory alignment in double (> 0)
+===== END HPL.dat =====
+run-hpl: run_id=w5-2nodenb-n46336-nb256-p3q4-w2x6-20261204T082713Z N=46336 NB=256 PxQ=3x4 ranks=12
+run-hpl: mpirun --prefix /usr/lib64/openmpi --wdir /work -x OPENBLAS_NUM_THREADS -x OMP_NUM_THREADS -x HPL_N -x HPL_NB -x HPL_P -x HPL_Q -x HPL_PMAP -x HPL_PFACT -x HPL_NBMIN -x HPL_NDIV -x HPL_RFACT -x HPL_BCAST -x HPL_DEPTH -x HPL_SWAP --mca btl tcp,self,vader --mca btl_vader_single_copy_mechanism none --mca btl_tcp_if_include eth0 --mca oob_tcp_if_include eth0 --bind-to none -np 12 /usr/local/bin/run-hpl --rank
+================================================================================
+HPLinpack 2.3  --  High-Performance Linpack benchmark  --   December 2, 2018
+Written by A. Petitet and R. Clint Whaley,  Innovative Computing Laboratory, UTK
+Modified by Piotr Luszczek, Innovative Computing Laboratory, UTK
+Modified by Julien Langou, University of Colorado Denver
+================================================================================
+
+An explanation of the input/output parameters follows:
+T/V    : Wall time / encoded variant.
+N      : The order of the coefficient matrix A.
+NB     : The partitioning blocking factor.
+P      : The number of process rows.
+Q      : The number of process columns.
+Time   : Time in seconds to solve the linear system.
+Gflops : Rate of execution for solving the linear system.
+
+The following parameter values will be used:
+
+N      :   46336 
+NB     :     256 
+PMAP   : Row-major process mapping
+P      :       3 
+Q      :       4 
+PFACT  :   Right 
+NBMIN  :       4 
+NDIV   :       2 
+RFACT  :   Right 
+BCAST  :  1ringM 
+DEPTH  :       1 
+SWAP   : Mix (threshold = 64)
+L1     : transposed form
+U      : transposed form
+EQUIL  : yes
+ALIGN  : 8 double precision words
+
+--------------------------------------------------------------------------------
+
+- The matrix A is randomly generated for each test.
+- The following scaled residual check will be computed:
+      ||Ax-b||_oo / ( eps * ( || x ||_oo * || A ||_oo + || b ||_oo ) * N )
+- The relative machine precision (eps) is taken to be               1.110223e-16
+- Computational tests pass if scaled residuals are less than                16.0
+
+================================================================================
+T/V                N    NB     P     Q               Time                 Gflops
+--------------------------------------------------------------------------------
+WR11R2R4       46336   256     3     4             106.46             6.2302e+02
+HPL_pdgesv() start time Fri Dec  4 08:27:21 2026
+
+HPL_pdgesv() end time   Fri Dec  4 08:29:07 2026
+
+--------------------------------------------------------------------------------
+||Ax-b||_oo/(eps*(||A||_oo*||x||_oo+||b||_oo)*N)=   1.58375571e-03 ...... PASSED
+================================================================================
+
+Finished      1 tests with the following results:
+              1 tests completed and passed residual checks,
+              0 tests completed and failed residual checks,
+              0 tests skipped because of illegal input values.
+--------------------------------------------------------------------------------
+
+End of Tests.
+================================================================================
+===== BEGIN HPL RUN MANIFEST =====
+schema_version: "1.0"
+run_id: "w5-2nodenb-n46336-nb256-p3q4-w2x6-20261204T082713Z"
+experiment: "2nodenb"
+git_commit: "f973f145bc7873173912bb43386fb4d59297d130"
+job_git_commit: "5309d0e6d542992024584179e95c17cef147b128"
+image_digest: "sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f"
+execution:
+  platform: kubernetes
+  node_count: 2
+  mpi_hosts: "w5-2n-nb256-20261204t082713z-worker-0.w5-2n-nb256-20261204t082713z.hpl-bench.svc,w5-2n-nb256-20261204t082713z-worker-1.w5-2n-nb256-20261204t082713z.hpl-bench.svc"
+  workers: 2
+  cpu_per_worker: "6"
+  memory_per_worker: "10Gi"
+  node_name: "k8s-worker-01.novalocal"
+  pod_name: "w5-2n-nb256-20261204t082713z-launcher-vzmp5"
+  namespace: "hpl-bench"
+  cpu_request: "12000m"
+  memory_request: "20480Mi"
+  cpu_limit: "12000m"
+  memory_limit: "20480Mi"
+  mpi_ranks: 12
+  mpirun_command: "mpirun --prefix /usr/lib64/openmpi --wdir /work -x OPENBLAS_NUM_THREADS -x OMP_NUM_THREADS -x HPL_N -x HPL_NB -x HPL_P -x HPL_Q -x HPL_PMAP -x HPL_PFACT -x HPL_NBMIN -x HPL_NDIV -x HPL_RFACT -x HPL_BCAST -x HPL_DEPTH -x HPL_SWAP --mca btl tcp,self,vader --mca btl_vader_single_copy_mechanism none --mca btl_tcp_if_include eth0 --mca oob_tcp_if_include eth0 --bind-to none -np 12 /usr/local/bin/run-hpl --rank"
+  visible_cpus: "0-7"
+  cgroup_cpu_max: "50000 100000"
+  cpu_model: "Intel Xeon Processor (Cascadelake)"
+  cpu_flags: {avx: true, avx2: true, fma: true, avx512f: true}
+hpl:
+  N: 46336
+  NB: 256
+  P: 3
+  Q: 4
+  PMAP: 0
+  PFACT: 2
+  NBMIN: 4
+  NDIV: 2
+  RFACT: 2
+  BCAST: 1
+  DEPTH: 1
+  SWAP: 2
+  variant: "WR11R2R4"
+  hpl_dat_sha256: "37f07544ef4bf0e4723f9a9c43d784bdaca60abbac669fb9d95179bf81714580"
+software:
+  hpl: "HPLinpack 2.3"
+  blas: "openblas-serial-0.3.29-1.el9"
+  mpi: "openmpi-4.1.1-7.el9"
+  mpirun_version: "mpirun (Open MPI) 4.1.1"
+result:
+  status: "completed"
+  mpirun_exit_code: 0
+  time_seconds: 106.46
+  gflops: 6.2302e+02
+  residual: 1.58375571e-03
+  residual_check: PASS
+telemetry:
+  prometheus_window: "2026-12-04T08:27:16Z/2026-12-04T08:29:11Z"
+===== END HPL RUN MANIFEST =====
