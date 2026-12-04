@@ -1,0 +1,21 @@
+# host: lb   captured: 2026-12-04T09:29:14Z
+$ sudo -n haproxy -c -f /etc/haproxy/haproxy.cfg
+Configuration file is valid
+[exit 0]
+
+$ systemctl is-active haproxy
+active
+[exit 0]
+
+$ sudo -n ss -lntp | grep ':6443'
+LISTEN 0      4096         0.0.0.0:6443      0.0.0.0:*    users:(("haproxy",pid=19558,fd=6))                      
+[exit 0]
+
+$ getenforce
+Enforcing
+[exit 0]
+
+$ getsebool haproxy_connect_any
+haproxy_connect_any --> on
+[exit 0]
+

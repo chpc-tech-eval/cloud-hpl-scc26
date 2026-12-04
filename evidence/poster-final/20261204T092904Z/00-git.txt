@@ -1,0 +1,35 @@
+$ git rev-parse HEAD
+4faf9b04fd679156b140e9cb4beef7ee7af48119
+[exit 0]
+
+$ git rev-parse --abbrev-ref HEAD
+dev
+[exit 0]
+
+$ git status --porcelain | wc -l
+1
+[exit 0]
+
+$ git log -n 15 --oneline --decorate
+4faf9b0 (HEAD -> dev, origin/dev) Merge pull request #24 from chpc-tech-eval/fix/student-platform-image-digest
+8225457 (origin/fix/student-platform-image-digest, fix/student-platform-image-digest) fix(student-platform): use the published image digest (1f22ef7f, CI run #7 @4cdf177); previous digest was the build-record artifact
+4ef660a Merge pull request #23 from chpc-tech-eval/fix/student-platform-image-pull
+07a3db1 (origin/fix/student-platform-image-pull, fix/student-platform-image-pull) fix(student-platform): add sealed GHCR pull secret and imagePullSecrets (ImagePullBackOff for 22 days)
+2f4cd79 Merge pull request #22 from chpc-tech-eval/week5/reproducible-hpl
+4ab9827 (origin/week5/reproducible-hpl, week5/reproducible-hpl) chore: drop stray file, fix file modes
+e63aee3 week5: results write-up (Rmax 659.0 GFLOP/s 2-node; 85.3% 1-node; Rpeak model, analysis, limitations)
+9d0c7d1 poster: HPL figures + results table (Rmax 659.0 GFLOP/s, 2 nodes, NB=224)
+9f41737 evidence: Rmax 644.2 GFLOP/s (2 nodes, NB=224) + repeat; sweep stopped
+5309d0e week5: run sweeps on k8s-cp-01 (cp-remote.sh), ssh timeouts/retries, unique MPIJob names, final sweep
+4b3de13 week5: run sweeps on cp, timeouts/retries, unique MPIJob names; 2-node NB sweep (best 644.2 GFLOP/s @ NB=224)
+7b7dde8 evidence: first two-node HPL (609.3 GFLOP/s, 66% of Rpeak, ~0.95 Gbit/s MPI traffic per pod)
+63fa03e Merge pull request #21 from chpc-tech-eval/week5/reproducible-hpl
+ddb75d0 gitops: add Kubeflow MPI Operator v0.8.2 Application (week5 two-node HPL); CI evidence run14
+f973f14 week5: two-node HPL via MPI Operator (sshd in image, CI 2-container smoke, MPIJob runner)
+[exit 0]
+
+$ git remote -v | sed -E 's#//[^@/]+@#//#'
+origin	git@github.com:chpc-tech-eval/cloud-hpl-scc26.git (fetch)
+origin	git@github.com:chpc-tech-eval/cloud-hpl-scc26.git (push)
+[exit 0]
+

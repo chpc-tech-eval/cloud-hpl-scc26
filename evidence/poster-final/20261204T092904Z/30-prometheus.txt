@@ -1,0 +1,39 @@
+query: up   evaluated_at: 2026-12-04T09:29:29.769000+00:00
+targets: 26   up=1: 20   up=0: 6
+
+up=1 by job:
+  apiserver: 1
+  coredns: 2
+  kube-state-metrics: 1
+  kubelet: 9
+  monitoring-grafana: 1
+  monitoring-kube-prometheus-operator: 1
+  monitoring-kube-prometheus-prometheus: 2
+  node-exporter: 3
+
+up=0 targets:
+  kube-controller-manager  10.83.0.68:10257
+  kube-proxy  10.83.0.251:10249
+  kube-proxy  10.83.0.160:10249
+  kube-etcd  10.83.0.68:2381
+  kube-scheduler  10.83.0.68:10259
+  kube-proxy  10.83.0.68:10249
+# host: cp   captured: 2026-12-04T09:29:29Z
+$ kubectl -n monitoring get pods,pvc
+NAME                                                       READY   STATUS    RESTARTS   AGE
+pod/monitoring-grafana-5bc89d49c-fn4b5                     3/3     Running   0          39d
+pod/monitoring-kube-prometheus-operator-684f4ffc87-5gl98   1/1     Running   0          39d
+pod/monitoring-kube-state-metrics-764584797b-wqmtl         1/1     Running   0          39d
+pod/monitoring-prometheus-node-exporter-2pcp6              1/1     Running   0          39d
+pod/monitoring-prometheus-node-exporter-6jwnv              1/1     Running   0          39d
+pod/monitoring-prometheus-node-exporter-tglbh              1/1     Running   0          39d
+pod/prometheus-monitoring-kube-prometheus-prometheus-0     2/2     Running   0          39d
+
+NAME                                                                                                                           STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS           VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/monitoring-grafana                                                                                       Bound    pvc-4b3f7ec1-1bec-4657-acb1-95fb6012ffda   5Gi        RWO            csi-cinder-sc-retain   <unset>                 39d
+persistentvolumeclaim/prometheus-monitoring-kube-prometheus-prometheus-db-prometheus-monitoring-kube-prometheus-prometheus-0   Bound    pvc-d3af5360-5c83-48a8-ae2a-0b1e7ef7e5c2   10Gi       RWO            csi-cinder-sc-retain   <unset>                 39d
+[exit 0]
+
+$ kubectl -n monitoring get configmap -l grafana_dashboard=1 --no-headers 2>/dev/null | awk '{print "dashboard configmap:", $1}'
+[exit 0]
+
