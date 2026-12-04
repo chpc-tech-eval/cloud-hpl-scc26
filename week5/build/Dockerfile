@@ -1,7 +1,8 @@
 FROM rockylinux:9 AS builder
 
 ARG HPL_VERSION=2.3
-ENV DEBIAN_FRONTEND=noninteractive
+ENV PATH="/usr/lib64/openmpi/bin:${PATH}" \
+    LD_LIBRARY_PATH="/usr/lib64/openmpi/lib:${LD_LIBRARY_PATH:-}"
 
 RUN dnf -y update && \
     dnf -y install dnf-plugins-core epel-release && \
@@ -11,7 +12,7 @@ RUN dnf -y update && \
       openmpi openmpi-devel openblas openblas-devel && \
     dnf clean all
 
-RUN mkdir -p /usr/src/hpl && \
+RUN mkdir -p /usr/src/hpl /opt/hpl/bin/Linux_OpenBLAS && \
     curl -fsSL "https://www.netlib.org/benchmark/hpl/hpl-${HPL_VERSION}.tar.gz" -o /tmp/hpl.tar.gz && \
     tar -xzf /tmp/hpl.tar.gz -C /usr/src/hpl --strip-components=1 && \
     rm -f /tmp/hpl.tar.gz
@@ -43,7 +44,7 @@ HPL_LIBS     = $(LAlib) $(MPlib) -lm
 HPL_COMPILE  = $(CC) $(HPL_DEFS) $(HPL_INCLUDES) $(CCFLAGS)
 HPL_LINK     = $(CC) $(CCFLAGS) $(HPL_INCLUDES)
 CC           = mpicc
-CCFLAGS      = -O3 -fopenmp -fomit-frame-pointer -march=native
+CCFLAGS      = -O3 -fomit-frame-pointer
 LINKER       = mpif90
 LINKFLAGS    = $(CCFLAGS)
 ARCHIVER     = ar
@@ -51,9 +52,8 @@ ARFLAGS      = r
 RANLIB       = ranlib
 MAKEINC
 
-RUN mkdir -p /opt/hpl/bin/Linux_OpenBLAS && \
-    make arch=Linux_OpenBLAS -j"$(nproc)" && \
-    cp /usr/src/hpl/bin/Linux_OpenBLAS/xhpl /opt/hpl/bin/Linux_OpenBLAS/xhpl
+RUN make arch=Linux_OpenBLAS -j"$(nproc)" && \
+    ls -lh /opt/hpl/bin/Linux_OpenBLAS/xhpl
 
 FROM rockylinux:9 AS runtime
 
