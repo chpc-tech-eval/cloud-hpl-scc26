@@ -10,6 +10,8 @@
 #
 # Inputs (env):
 #   HPL_N HPL_NB HPL_P HPL_Q     problem size, block size, process grid
+#   HPL_PMAP HPL_PFACT HPL_NBMIN HPL_NDIV HPL_RFACT HPL_BCAST HPL_DEPTH HPL_SWAP
+#                                optional algorithm knobs (defaults: 0 2 4 2 2 1 1 2)
 #   MPI_RANKS                    defaults to P*Q (must equal P*Q)
 #   MPI_EXTRA_ARGS               extra mpirun flags (recorded in the manifest)
 #   RUN_ID EXPERIMENT            identifiers chosen by the submitter
@@ -33,6 +35,15 @@ HPL_N="${HPL_N:-4096}"
 HPL_NB="${HPL_NB:-128}"
 HPL_P="${HPL_P:-2}"
 HPL_Q="${HPL_Q:-2}"
+# Algorithm knobs (HPL.dat lines 9, 15-24). Defaults = the values used so far.
+HPL_PMAP="${HPL_PMAP:-0}"     # 0=row-major, 1=column-major process mapping
+HPL_PFACT="${HPL_PFACT:-2}"   # panel factorisation 0=left 1=Crout 2=right
+HPL_NBMIN="${HPL_NBMIN:-4}"   # recursive stopping criterion
+HPL_NDIV="${HPL_NDIV:-2}"     # panels in recursion
+HPL_RFACT="${HPL_RFACT:-2}"   # recursive factorisation 0=left 1=Crout 2=right
+HPL_BCAST="${HPL_BCAST:-1}"   # broadcast 0=1rg 1=1rM 2=2rg 3=2rM 4=Lng 5=LnM
+HPL_DEPTH="${HPL_DEPTH:-1}"   # look-ahead depth
+HPL_SWAP="${HPL_SWAP:-2}"     # swapping 0=bin-exch 1=long 2=mix
 MPI_RANKS="${MPI_RANKS:-$((HPL_P * HPL_Q))}"
 MPI_EXTRA_ARGS="${MPI_EXTRA_ARGS:---bind-to none --use-hwthread-cpus}"
 RUN_ID="${RUN_ID:-hpl-$(date -u +%Y%m%dT%H%M%SZ)}"
@@ -41,9 +52,11 @@ WORK_DIR="${WORK_DIR:-/work}"
 XHPL="${XHPL:-/opt/hpl/bin/xhpl}"
 
 die() { echo "run-hpl: $*" >&2; exit 2; }
-for v in HPL_N HPL_NB HPL_P HPL_Q MPI_RANKS; do
+for v in HPL_N HPL_NB HPL_P HPL_Q MPI_RANKS HPL_NBMIN HPL_NDIV; do
   [[ "${!v}" =~ ^[1-9][0-9]*$ ]] || die "$v must be a positive integer (got '${!v}')"
 done
+rng() { [[ "${!1}" =~ ^[0-9]+$ ]] && (( ${!1} >= $2 && ${!1} <= $3 )) || die "$1 must be $2..$3 (got '${!1}')"; }
+rng HPL_PMAP 0 1; rng HPL_PFACT 0 2; rng HPL_RFACT 0 2; rng HPL_BCAST 0 5; rng HPL_DEPTH 0 9; rng HPL_SWAP 0 2
 (( MPI_RANKS == HPL_P * HPL_Q )) || die "MPI_RANKS ($MPI_RANKS) must equal P*Q ($((HPL_P * HPL_Q)))"
 [[ -x "$XHPL" ]] || die "xhpl not found at $XHPL"
 
@@ -58,24 +71,24 @@ HPL.out      output file name (if any)
 ${HPL_N}     Ns
 1            # of NBs
 ${HPL_NB}    NBs
-0            PMAP process mapping (0=Row-,1=Column-major)
+${HPL_PMAP}            PMAP process mapping (0=Row-,1=Column-major)
 1            # of process grids (P x Q)
 ${HPL_P}     Ps
 ${HPL_Q}     Qs
 16.0         threshold
 1            # of panel fact
-2            PFACTs (0=left, 1=Crout, 2=Right)
+${HPL_PFACT}            PFACTs (0=left, 1=Crout, 2=Right)
 1            # of recursive stopping criterium
-4            NBMINs (>= 1)
+${HPL_NBMIN}            NBMINs (>= 1)
 1            # of panels in recursion
-2            NDIVs
+${HPL_NDIV}            NDIVs
 1            # of recursive panel fact
-2            RFACTs (0=left, 1=Crout, 2=Right)
+${HPL_RFACT}            RFACTs (0=left, 1=Crout, 2=Right)
 1            # of broadcast
-1            BCASTs (0=1rg,1=1rM,2=2rg,3=2rM,4=Lng,5=LnM)
+${HPL_BCAST}            BCASTs (0=1rg,1=1rM,2=2rg,3=2rM,4=Lng,5=LnM)
 1            # of lookahead depth
-1            DEPTHs (>=0)
-2            SWAP (0=bin-exch,1=long,2=mix)
+${HPL_DEPTH}            DEPTHs (>=0)
+${HPL_SWAP}            SWAP (0=bin-exch,1=long,2=mix)
 64           swapping threshold
 0            L1 in (0=transposed,1=no-transposed) form
 0            U  in (0=transposed,1=no-transposed) form
@@ -96,6 +109,8 @@ CGROUP_CPU_MAX="$(cat /sys/fs/cgroup/cpu.max 2>/dev/null || echo unknown)"
 VISIBLE_CPUS="$(awk '/^Cpus_allowed_list/{print $2}' /proc/self/status 2>/dev/null || echo unknown)"
 
 MPI_CMD=(mpirun ${MPI_EXTRA_ARGS} -np "$MPI_RANKS" "$XHPL")
+HPL_DAT_SHA256="$(sha256sum HPL.dat | cut -d" " -f1)"
+echo "===== BEGIN HPL.dat ====="; cat HPL.dat; echo "===== END HPL.dat ====="
 
 echo "run-hpl: run_id=${RUN_ID} N=${HPL_N} NB=${HPL_NB} PxQ=${HPL_P}x${HPL_Q} ranks=${MPI_RANKS}"
 echo "run-hpl: ${MPI_CMD[*]}"
@@ -155,7 +170,16 @@ hpl:
   NB: ${HPL_NB}
   P: ${HPL_P}
   Q: ${HPL_Q}
+  PMAP: ${HPL_PMAP}
+  PFACT: ${HPL_PFACT}
+  NBMIN: ${HPL_NBMIN}
+  NDIV: ${HPL_NDIV}
+  RFACT: ${HPL_RFACT}
+  BCAST: ${HPL_BCAST}
+  DEPTH: ${HPL_DEPTH}
+  SWAP: ${HPL_SWAP}
   variant: $(q "${R_TV}")
+  hpl_dat_sha256: $(q "$HPL_DAT_SHA256")
 software:
   hpl: $(q "${HPL_BANNER:-HPLinpack ${HPL_VERSION:-unknown}}")
   blas: $(q "$SW_BLAS")

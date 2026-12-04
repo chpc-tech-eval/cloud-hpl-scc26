@@ -77,6 +77,22 @@ Start with **one** baseline run. If it says `ACCEPTED run (residual PASS)`, run 
 Each run writes `evidence/hpl/<run-id>/` (Job as submitted, placement, logs, manifest, Prometheus window, checksums).
 A FAIL run is kept automatically as engineering evidence. Take screenshot S2 (Grafana) during one baseline run.
 
+### Tuning HPL.dat
+
+There is no HPL.dat in the repo. `run_hpl.sh` writes it inside the pod for each run, from env vars passed to `hpl-run.sh`, and saves the exact file as `evidence/hpl/<run-id>/HPL.dat` (its sha256 is in the manifest):
+
+| HPL.dat line | env var | default |
+|---|---|---|
+| Ns / NBs / Ps / Qs | `HPL_N` `HPL_NB` `HPL_P` `HPL_Q` | required |
+| PMAP | `HPL_PMAP` | 0 (row-major) |
+| PFACTs / RFACTs | `HPL_PFACT` `HPL_RFACT` | 2 / 2 (right) |
+| NBMINs / NDIVs | `HPL_NBMIN` `HPL_NDIV` | 4 / 2 |
+| BCASTs | `HPL_BCAST` | 1 (1rM) |
+| DEPTHs | `HPL_DEPTH` | 1 |
+| SWAP | `HPL_SWAP` | 2 (mix) |
+
+Example: `HPL_BCAST=3 HPL_DEPTH=0 EXPERIMENT=bcast ... week5/scripts/hpl-run.sh "$IMG"`. Same image digest, no rebuild.
+
 ## 6. Sweep Weeks 1–5 (WORKSTATION, VPN up)
 
 ```bash

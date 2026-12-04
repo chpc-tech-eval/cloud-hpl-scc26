@@ -13,9 +13,11 @@
 #   PULL_SECRET=ghcr-pull          imagePullSecret name, if the GHCR package is private
 #   NAMESPACE=hpl-bench  CP_SSH=cp  TIMEOUT_S=3600  PROM_SETTLE_S=45  PAD_S=60
 #   PROM_NS=monitoring PROM_SVC=monitoring-kube-prometheus-prometheus PROM_PORT=9090
+#   HPL_PMAP HPL_PFACT HPL_NBMIN HPL_NDIV HPL_RFACT HPL_BCAST HPL_DEPTH HPL_SWAP
+#                                  optional HPL.dat knobs (image defaults otherwise)
 #
 # Writes evidence/hpl/<run-id>/:
-#   job.yaml (rendered, as submitted)  job.live.yaml  pod.yaml  describe-pod.txt
+#   job.yaml (rendered, as submitted)  job.live.yaml  pod.yaml  describe-pod.txt  HPL.dat
 #   placement.txt  node.txt  hpl.log  manifest.yaml (from the container)
 #   capture.yaml (submitter-side provenance)  prom_*.json  checksums.sha256
 
@@ -66,6 +68,12 @@ echo "==> ${RUN_ID}: matrix ≈ $((MATRIX_B / 1048576)) MiB = ${PCT}% of ${MEM}"
 (( PCT <= 85 )) || { echo "refusing: matrix uses ${PCT}% of the memory limit (OOM risk). Lower HPL_N." >&2; exit 2; }
 (( RANKS <= ${CPU%%.*} )) || echo "WARN: ${RANKS} ranks > ${CPU} CPUs (oversubscribed run)" >&2
 [[ "$GIT_DIRTY" == false ]] || echo "WARN: working tree is dirty — recorded in capture.yaml" >&2
+
+# --- optional HPL algorithm knobs: passed through only if set -----------------
+KNOB_ENV=""
+for k in PMAP PFACT NBMIN NDIV RFACT BCAST DEPTH SWAP; do
+  v="HPL_$k"; [[ -n "${!v:-}" ]] && KNOB_ENV+="            - {name: $v, value: \"${!v}\"}"$'\n'
+done
 
 # --- render the Job (this exact file is what gets applied and committed) ----
 NODE_SELECTOR=""; [[ -n "${NODE:-}" ]] && NODE_SELECTOR="      nodeSelector:
@@ -122,7 +130,7 @@ ${PULL}
             - {name: HPL_P, value: "${HPL_P}"}
             - {name: HPL_Q, value: "${HPL_Q}"}
             - {name: MPI_RANKS, value: "${RANKS}"}
-            - name: NODE_NAME
+${KNOB_ENV}            - name: NODE_NAME
               valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
             - name: POD_NAME
               valueFrom: {fieldRef: {fieldPath: metadata.name}}
@@ -184,6 +192,7 @@ kc -n "$NAMESPACE" get job,pod -l "app.kubernetes.io/name=hpl-runner" -o wide > 
 kc -n "$NAMESPACE" logs "$POD"                   > "$OUT/hpl.log"
 kc describe node "$NODE_RAN" | sed -n '/^Capacity:/,/^Events:/p' > "$OUT/node.txt"
 
+sed -n '/===== BEGIN HPL.dat =====/,/===== END HPL.dat =====/p' "$OUT/hpl.log" | sed '1d;$d' > "$OUT/HPL.dat"
 sed -n '/===== BEGIN HPL RUN MANIFEST =====/,/===== END HPL RUN MANIFEST =====/p' "$OUT/hpl.log" \
   | sed '1d;$d' > "$OUT/manifest.yaml"
 [[ -s "$OUT/manifest.yaml" ]] || echo "WARN: no manifest in pod log (run crashed before finishing?)" >&2
