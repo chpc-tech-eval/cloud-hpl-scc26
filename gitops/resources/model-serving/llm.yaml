@@ -1,0 +1,154 @@
+# In-cluster CPU stand-in for the approved A100/H200 inference endpoint.
+# Same contract Hermes would use remotely: an authenticated OpenAI-compatible /v1 API.
+# Model: Qwen2.5-1.5B-Instruct (Apache-2.0), GGUF Q4_K_M, sha256-verified on download.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: model-serving
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: llm-models
+  namespace: model-serving
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: csi-cinder-sc-retain
+  resources: { requests: { storage: 3Gi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm
+  namespace: model-serving
+spec:
+  replicas: 1
+  strategy: { type: Recreate }          # RWO volume: never two pods at once
+  selector:
+    matchLabels: { app: llm }
+  template:
+    metadata:
+      labels: { app: llm }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+      - name: fetch-model
+        # Reuses the pinned ACP image only for its Python; downloads once, verifies sha256.
+        image: ghcr.io/nyameko/agent-control-plane@sha256:750b0ceb03fc3d09ef71063b5424716f14944df7be082485689dba6f2ff68f1c
+        env:
+        - { name: MODEL_URL, value: "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf" }
+        - { name: MODEL_SHA256, value: "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e" }
+        - { name: MODEL_PATH, value: "/models/qwen2.5-1.5b-instruct-q4_k_m.gguf" }
+        command:
+        - python
+        - -c
+        - |
+          import hashlib, os, urllib.request
+          path, want = os.environ["MODEL_PATH"], os.environ["MODEL_SHA256"]
+          def digest(p):
+              h = hashlib.sha256()
+              with open(p, "rb") as f:
+                  for chunk in iter(lambda: f.read(1 << 20), b""):
+                      h.update(chunk)
+              return h.hexdigest()
+          if os.path.exists(path) and digest(path) == want:
+              print("model present, sha256 OK"); raise SystemExit(0)
+          tmp = path + ".part"
+          print("downloading", os.environ["MODEL_URL"], flush=True)
+          with urllib.request.urlopen(os.environ["MODEL_URL"], timeout=60) as r, open(tmp, "wb") as f:
+              while chunk := r.read(1 << 20):
+                  f.write(chunk)
+          got = digest(tmp)
+          if got != want:
+              os.remove(tmp); raise SystemExit(f"sha256 mismatch: {got}")
+          os.replace(tmp, path); print("model downloaded, sha256 OK")
+        volumeMounts:
+        - { name: models, mountPath: /models }
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: [ALL] }
+        resources:
+          requests: { cpu: 100m, memory: 128Mi }
+          limits: { memory: 512Mi }
+      containers:
+      - name: llama-server
+        image: ghcr.io/ggml-org/llama.cpp@sha256:274fd90110965ee3c3bf519894745d139eb537c2ea045225c86a9fec8601a21c   # :server tag, pinned by digest
+        args:
+        - -m
+        - /models/qwen2.5-1.5b-instruct-q4_k_m.gguf
+        - --alias
+        - qwen2.5-1.5b-instruct
+        - --host
+        - 0.0.0.0
+        - --port
+        - "8080"
+        - -c
+        - "4096"
+        - -t
+        - "4"
+        - --api-key-file
+        - /var/run/llm/api-key
+        ports:
+        - { containerPort: 8080, name: http }
+        volumeMounts:
+        - { name: models, mountPath: /models, readOnly: true }
+        - { name: api-key, mountPath: /var/run/llm, readOnly: true }
+        - { name: tmp, mountPath: /tmp }
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: [ALL] }
+        readinessProbe:
+          httpGet: { path: /health, port: http }
+          periodSeconds: 5
+        livenessProbe:
+          httpGet: { path: /health, port: http }
+          initialDelaySeconds: 60
+          periodSeconds: 20
+        resources:
+          requests: { cpu: "2", memory: 2Gi }
+          limits: { cpu: "4", memory: 3Gi }
+      volumes:
+      - name: models
+        persistentVolumeClaim: { claimName: llm-models }
+      - name: api-key
+        secret: { secretName: llm-api-key, defaultMode: 0440 }
+      - name: tmp
+        emptyDir: { sizeLimit: 256Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: llm
+  namespace: model-serving
+spec:
+  selector: { app: llm }
+  ports:
+  - { name: http, port: 8080, targetPort: http }
+---
+# Only the ACP Hermes worker may call the model.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: llm-ingress-from-hermes
+  namespace: model-serving
+spec:
+  podSelector: { matchLabels: { app: llm } }
+  policyTypes: [Ingress]
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels: { kubernetes.io/metadata.name: agent-control-plane }
+      podSelector:
+        matchLabels: { acp-role: worker }
+    ports:
+    - { protocol: TCP, port: 8080 }

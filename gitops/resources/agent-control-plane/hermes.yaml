@@ -31,6 +31,8 @@ spec:
     whenScaled: Retain
   template:
     metadata:
+      annotations:
+        acp/config-revision: "2-in-cluster-model"   # bump to roll the worker after config/key changes
       labels:
         app.kubernetes.io/part-of: agent-control-plane
         acp-role: worker
