@@ -1,65 +1,175 @@
 #!/usr/bin/env bash
-set -euo pipefail
+# run-hpl — container entrypoint for the HPL runner image.
+#
+# 1. writes HPL.dat from environment variables (one image, many experiments)
+# 2. runs xhpl under mpirun and streams its output
+# 3. prints a machine-readable run manifest (Week-5 result contract) between
+#        ===== BEGIN HPL RUN MANIFEST =====  /  ===== END HPL RUN MANIFEST =====
+#    so it can be extracted from `kubectl logs` after the pod is gone
+# 4. exits 0 only if mpirun succeeded AND the residual check PASSED
+#
+# Inputs (env):
+#   HPL_N HPL_NB HPL_P HPL_Q     problem size, block size, process grid
+#   MPI_RANKS                    defaults to P*Q (must equal P*Q)
+#   MPI_EXTRA_ARGS               extra mpirun flags (recorded in the manifest)
+#   RUN_ID EXPERIMENT            identifiers chosen by the submitter
+#   IMAGE_DIGEST JOB_GIT_COMMIT  provenance passed in by the submitter
+#   CPU_REQUEST_MILLI MEMORY_REQUEST_MI CPU_LIMIT_MILLI MEMORY_LIMIT_MI
+#   NODE_NAME POD_NAME POD_NAMESPACE   (Kubernetes Downward API)
+#   SMOKE=1                      tiny CI test (N=1000, NB=64, 1x2, oversubscribe)
+#
+# Nothing secret is read or printed: only the allowlisted values below.
 
+set -uo pipefail
+
+if [[ "${SMOKE:-0}" == "1" ]]; then
+  : "${HPL_N:=1000}" "${HPL_NB:=64}" "${HPL_P:=1}" "${HPL_Q:=2}"
+  : "${MPI_EXTRA_ARGS:=--oversubscribe}"
+  : "${RUN_ID:=smoke-$(date -u +%Y%m%dT%H%M%SZ)}"
+  : "${EXPERIMENT:=ci-smoke}"
+fi
+
+HPL_N="${HPL_N:-4096}"
+HPL_NB="${HPL_NB:-128}"
+HPL_P="${HPL_P:-2}"
+HPL_Q="${HPL_Q:-2}"
+MPI_RANKS="${MPI_RANKS:-$((HPL_P * HPL_Q))}"
+MPI_EXTRA_ARGS="${MPI_EXTRA_ARGS:---bind-to none --use-hwthread-cpus}"
 RUN_ID="${RUN_ID:-hpl-$(date -u +%Y%m%dT%H%M%SZ)}"
-GIT_COMMIT="${GIT_COMMIT:-unknown}"
-IMAGE_DIGEST="${IMAGE_DIGEST:-unknown}"
-CPU_REQUEST="${CPU_REQUEST:-4}"
-MEMORY_REQUEST="${MEMORY_REQUEST:-8Gi}"
-PROMETHEUS_WINDOW="${PROMETHEUS_WINDOW:-unknown}"
-MPI_RANKS="${MPI_RANKS:-4}"
-OUT_DIR="${OUT_DIR:-/tmp/hpl-results/${RUN_ID}}"
+EXPERIMENT="${EXPERIMENT:-unspecified}"
+WORK_DIR="${WORK_DIR:-/work}"
+XHPL="${XHPL:-/opt/hpl/bin/xhpl}"
 
-mkdir -p "$OUT_DIR"
-cd /opt/hpl/bin/Linux_OpenBLAS
+die() { echo "run-hpl: $*" >&2; exit 2; }
+for v in HPL_N HPL_NB HPL_P HPL_Q MPI_RANKS; do
+  [[ "${!v}" =~ ^[1-9][0-9]*$ ]] || die "$v must be a positive integer (got '${!v}')"
+done
+(( MPI_RANKS == HPL_P * HPL_Q )) || die "MPI_RANKS ($MPI_RANKS) must equal P*Q ($((HPL_P * HPL_Q)))"
+[[ -x "$XHPL" ]] || die "xhpl not found at $XHPL"
+
+mkdir -p "$WORK_DIR" && cd "$WORK_DIR" || die "cannot use work dir $WORK_DIR"
+
+cat > HPL.dat <<EOF
+HPLinpack benchmark input file
+Innovative Computing Laboratory, University of Tennessee
+HPL.out      output file name (if any)
+6            device out (6=stdout,7=stderr,file)
+1            # of problems sizes (N)
+${HPL_N}     Ns
+1            # of NBs
+${HPL_NB}    NBs
+0            PMAP process mapping (0=Row-,1=Column-major)
+1            # of process grids (P x Q)
+${HPL_P}     Ps
+${HPL_Q}     Qs
+16.0         threshold
+1            # of panel fact
+2            PFACTs (0=left, 1=Crout, 2=Right)
+1            # of recursive stopping criterium
+4            NBMINs (>= 1)
+1            # of panels in recursion
+2            NDIVs
+1            # of recursive panel fact
+2            RFACTs (0=left, 1=Crout, 2=Right)
+1            # of broadcast
+1            BCASTs (0=1rg,1=1rM,2=2rg,3=2rM,4=Lng,5=LnM)
+1            # of lookahead depth
+1            DEPTHs (>=0)
+2            SWAP (0=bin-exch,1=long,2=mix)
+64           swapping threshold
+0            L1 in (0=transposed,1=no-transposed) form
+0            U  in (0=transposed,1=no-transposed) form
+1            Equilibration (0=no,1=yes)
+8            memory alignment in double (> 0)
+EOF
+
+# --- facts about the software and the CPU this run actually saw -------------
+pkg() { rpm -q --qf '%{NAME}-%{VERSION}-%{RELEASE}' "$1" 2>/dev/null || echo "unknown"; }
+SW_MPI="$(pkg openmpi)"
+SW_BLAS="$(pkg openblas-serial)"
+SW_MPIRUN="$(mpirun --version 2>/dev/null | head -n1 || echo unknown)"
+CPU_MODEL="$(lscpu 2>/dev/null | sed -n 's/^Model name:[[:space:]]*//p' | head -n1)"
+CPU_FLAGS="$(lscpu 2>/dev/null | sed -n 's/^Flags:[[:space:]]*//p')"
+has_flag() { [[ " $CPU_FLAGS " == *" $1 "* ]] && echo true || echo false; }
+CGROUP_CPU_MAX="$(cat /sys/fs/cgroup/cpu.max 2>/dev/null || echo unknown)"
+VISIBLE_CPUS="$(nproc 2>/dev/null || echo unknown)"
+
+MPI_CMD=(mpirun ${MPI_EXTRA_ARGS} -np "$MPI_RANKS" "$XHPL")
+
+echo "run-hpl: run_id=${RUN_ID} N=${HPL_N} NB=${HPL_NB} PxQ=${HPL_P}x${HPL_Q} ranks=${MPI_RANKS}"
+echo "run-hpl: ${MPI_CMD[*]}"
 
 START_TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-mpirun --allow-run-as-root -np "$MPI_RANKS" ./xhpl | tee "$OUT_DIR/HPL.out"
+"${MPI_CMD[@]}" 2>&1 | tee hpl.out
+MPI_RC=${PIPESTATUS[0]}
 END_TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
-if [ "$PROMETHEUS_WINDOW" = "unknown" ]; then
-  PROMETHEUS_WINDOW="${START_TS}/${END_TS}"
-fi
+# --- parse HPL output ---------------------------------------------------------
+# Result line, e.g.:  WR11C2R4  20000  128  2  2  52.31  1.0198e+02
+RESULT_LINE="$(grep -E '^W[RC][0-9A-Z]+[[:space:]]+[0-9]+[[:space:]]+[0-9]+' hpl.out | head -n1)"
+read -r R_TV R_N R_NB R_P R_Q R_TIME R_GFLOPS _ <<<"${RESULT_LINE:-x x x x x x x}"
+# Residual line, e.g.: ||Ax-b||_oo/(eps*(||A||_oo*||x||_oo+||b||_oo)*N)= 3.97e-03 ...... PASSED
+RESID_LINE="$(grep -E 'Ax-b' hpl.out | grep -E 'PASSED|FAILED' | head -n1)"
+RESID_VALUE="$(sed -E 's/.*=[[:space:]]*([0-9.eE+-]+).*/\1/' <<<"$RESID_LINE")"
+HPL_BANNER="$(grep -m1 -oE 'HPLinpack [0-9.]+' hpl.out || true)"
 
-RESULT_LINE="$(awk '/^(WR|WC)[0-9A-Za-z_]*[[:space:]]+[0-9]+/ {line=$0} END {print line}' "$OUT_DIR/HPL.out")"
-N_VAL="$(echo "$RESULT_LINE" | awk '{print $2}')"
-NB_VAL="$(echo "$RESULT_LINE" | awk '{print $3}')"
-P_VAL="$(echo "$RESULT_LINE" | awk '{print $4}')"
-Q_VAL="$(echo "$RESULT_LINE" | awk '{print $5}')"
-TIME_VAL="$(echo "$RESULT_LINE" | awk '{print $(NF-1)}')"
-GFLOPS_VAL="$(echo "$RESULT_LINE" | awk '{print $NF}')"
-
-if grep -qE "PASSED|residual.*<=.*16\.0.*PASS" "$OUT_DIR/HPL.out" && ! grep -q "FAILED" "$OUT_DIR/HPL.out"; then
-  RESIDUAL="PASS"
+if [[ -z "$RESULT_LINE" ]]; then
+  RESIDUAL_CHECK="FAIL"; STATUS="incomplete"      # no result line: crashed/killed
+elif grep -q 'FAILED' hpl.out || [[ "$RESID_LINE" != *PASSED* ]]; then
+  RESIDUAL_CHECK="FAIL"; STATUS="completed"
 else
-  RESIDUAL="FAIL"
+  RESIDUAL_CHECK="PASS"; STATUS="completed"
 fi
+[[ $MPI_RC -ne 0 && "$STATUS" == "completed" ]] && STATUS="completed_nonzero_exit"
 
-cat << YAML > "$OUT_DIR/manifest.yaml"
-run_id: ${RUN_ID}
-git_commit: ${GIT_COMMIT}
-image_digest: ${IMAGE_DIGEST}
+q() { printf '"%s"' "${1//\"/\\\"}"; }   # YAML-safe double-quoted scalar
+num() { [[ "$1" =~ ^[0-9.eE+-]+$ ]] && printf '%s' "$1" || printf 'null'; }
+
+echo "===== BEGIN HPL RUN MANIFEST ====="
+cat <<YAML
+schema_version: "1.0"
+run_id: $(q "$RUN_ID")
+experiment: $(q "$EXPERIMENT")
+git_commit: $(q "${HPL_IMAGE_GIT_COMMIT:-unknown}")
+job_git_commit: $(q "${JOB_GIT_COMMIT:-unknown}")
+image_digest: $(q "${IMAGE_DIGEST:-unknown}")
 execution:
   platform: kubernetes
   node_count: 1
-  cpu_request: ${CPU_REQUEST}
-  memory_request: ${MEMORY_REQUEST}
+  node_name: $(q "${NODE_NAME:-unknown}")
+  pod_name: $(q "${POD_NAME:-unknown}")
+  namespace: $(q "${POD_NAMESPACE:-unknown}")
+  cpu_request: $(q "${CPU_REQUEST_MILLI:+${CPU_REQUEST_MILLI}m}")
+  memory_request: $(q "${MEMORY_REQUEST_MI:+${MEMORY_REQUEST_MI}Mi}")
+  cpu_limit: $(q "${CPU_LIMIT_MILLI:+${CPU_LIMIT_MILLI}m}")
+  memory_limit: $(q "${MEMORY_LIMIT_MI:+${MEMORY_LIMIT_MI}Mi}")
+  mpi_ranks: ${MPI_RANKS}
+  mpirun_command: $(q "${MPI_CMD[*]}")
+  visible_cpus: $(q "$VISIBLE_CPUS")
+  cgroup_cpu_max: $(q "$CGROUP_CPU_MAX")
+  cpu_model: $(q "$CPU_MODEL")
+  cpu_flags: {avx: $(has_flag avx), avx2: $(has_flag avx2), fma: $(has_flag fma), avx512f: $(has_flag avx512f)}
 hpl:
-  N: ${N_VAL:-4096}
-  NB: ${NB_VAL:-128}
-  P: ${P_VAL:-2}
-  Q: ${Q_VAL:-2}
+  N: ${HPL_N}
+  NB: ${HPL_NB}
+  P: ${HPL_P}
+  Q: ${HPL_Q}
+  variant: $(q "${R_TV}")
 software:
-  hpl: 2.3
-  blas: OpenBLAS-0.3.28
-  mpi: OpenMPI-4.1.6
+  hpl: $(q "${HPL_BANNER:-HPLinpack ${HPL_VERSION:-unknown}}")
+  blas: $(q "$SW_BLAS")
+  mpi: $(q "$SW_MPI")
+  mpirun_version: $(q "$SW_MPIRUN")
 result:
-  time_seconds: ${TIME_VAL:-0}
-  gflops: ${GFLOPS_VAL:-0}
-  residual_check: ${RESIDUAL}
+  status: $(q "$STATUS")
+  mpirun_exit_code: ${MPI_RC}
+  time_seconds: $(num "$R_TIME")
+  gflops: $(num "$R_GFLOPS")
+  residual: $(num "$RESID_VALUE")
+  residual_check: ${RESIDUAL_CHECK}
 telemetry:
-  prometheus_window: ${PROMETHEUS_WINDOW}
+  prometheus_window: $(q "${START_TS}/${END_TS}")
 YAML
+echo "===== END HPL RUN MANIFEST ====="
 
-echo "=== HPL MANIFEST ==="
-cat "$OUT_DIR/manifest.yaml"
+[[ $MPI_RC -eq 0 && "$RESIDUAL_CHECK" == "PASS" ]] && exit 0 || exit 1

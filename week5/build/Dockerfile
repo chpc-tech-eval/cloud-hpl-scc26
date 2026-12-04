@@ -1,74 +1,131 @@
-FROM rockylinux:9 AS builder
+# syntax=docker/dockerfile:1
+#
+# HPL runner image — Week 5 (Reproducible Kubernetes HPL)
+#
+# What changed vs. the failing versions:
+#  * runtime installs openblas-serial (the package that actually ships
+#    libopenblas.so.0 on EL9) and fails the build loudly if xhpl has any
+#    unresolved shared library (ldd check) instead of failing later in mpirun;
+#  * the smoke test moved OUT of `docker build` into the CI workflow
+#    (docker run), where its output is readable;
+#  * HPL.dat is generated at run time from env vars, so ONE image digest
+#    serves every run in the parameter study;
+#  * HPL tarball is checksum-verified; build package versions are recorded
+#    in /opt/hpl/BUILD-INFO; base image is pinned by digest from CI;
+#  * no `dnf update`, no -march=native, runs as non-root (uid 1000).
+#
+# Build locally (WSL2, from repo root):
+#   docker build -f week5/build/Dockerfile -t hpl-runner:dev --progress=plain .
+#   docker run --rm --shm-size=1g -e SMOKE=1 hpl-runner:dev
+
+ARG BASE_IMAGE=rockylinux:9
+
+# ---------------------------------------------------------------- builder ---
+FROM ${BASE_IMAGE} AS builder
 
 ARG HPL_VERSION=2.3
-ENV PATH="/usr/lib64/openmpi/bin:${PATH}" \
-    LD_LIBRARY_PATH="/usr/lib64/openmpi/lib:${LD_LIBRARY_PATH:-}"
+# Published checksum of hpl-2.3.tar.gz (matches Spack and EasyBuild recipes).
+ARG HPL_SHA256=32c5c17d22330e6f2337b681aded51637fb6008d3f0eb7c277b163fadd612830
 
-RUN dnf -y update && \
-    dnf -y install dnf-plugins-core epel-release && \
-    dnf config-manager --set-enabled crb && \
-    dnf -y install --allowerasing \
-      gcc gcc-gfortran make pkgconf-pkg-config tar gzip bzip2 which procps-ng \
-      openmpi openmpi-devel openblas openblas-devel && \
-    dnf clean all
+ENV PATH="/usr/lib64/openmpi/bin:${PATH}"
 
-RUN mkdir -p /usr/src/hpl /opt/hpl/bin/Linux_OpenBLAS && \
-    curl -fsSL "https://www.netlib.org/benchmark/hpl/hpl-${HPL_VERSION}.tar.gz" -o /tmp/hpl.tar.gz && \
-    tar -xzf /tmp/hpl.tar.gz -C /usr/src/hpl --strip-components=1 && \
-    rm -f /tmp/hpl.tar.gz
+# openblas-devel lives in CRB on Rocky 9; --enablerepo needs no extra plugin.
+RUN dnf -y --enablerepo=crb --setopt=install_weak_deps=False install \
+        gcc make findutils tar gzip \
+        openmpi openmpi-devel openblas-devel \
+ && dnf clean all
+
+RUN curl -fsSL "https://www.netlib.org/benchmark/hpl/hpl-${HPL_VERSION}.tar.gz" -o /tmp/hpl.tar.gz \
+ && echo "${HPL_SHA256}  /tmp/hpl.tar.gz" | sha256sum -c - \
+ && mkdir -p /usr/src/hpl \
+ && tar -xzf /tmp/hpl.tar.gz -C /usr/src/hpl --strip-components=1 \
+ && rm -f /tmp/hpl.tar.gz
 
 WORKDIR /usr/src/hpl
 
-RUN CBLAS_DIR="$(dirname "$(find /usr/include -name 'cblas.h' | head -n1)")" && \
-    BLAS_LIB_DIR="$(dirname "$(find /usr/lib64 /usr/lib -name 'libopenblas.so*' | head -n1)")" && \
-    MPI_INC="$(mpicc --showme:compile)" && \
-    MPI_LIB="$(mpicc --showme:link)" && \
-    echo "CBLAS_DIR=$CBLAS_DIR BLAS_LIB_DIR=$BLAS_LIB_DIR" && \
-    cp setup/Make.Linux_PII_CBLAS Make.Linux_OpenBLAS && \
-    sed -i "s|^ARCH[[:space:]]*=.*|ARCH         = Linux_OpenBLAS|" Make.Linux_OpenBLAS && \
-    sed -i "s|^TOPdir[[:space:]]*=.*|TOPdir       = /usr/src/hpl|" Make.Linux_OpenBLAS && \
-    sed -i "s|^BINdir[[:space:]]*=.*|BINdir       = /opt/hpl/bin/\$(ARCH)|" Make.Linux_OpenBLAS && \
-    sed -i "s|^LIBdir[[:space:]]*=.*|LIBdir       = /usr/src/hpl/lib/\$(ARCH)|" Make.Linux_OpenBLAS && \
-    sed -i "s|^MPinc[[:space:]]*=.*|MPinc        = ${MPI_INC}|" Make.Linux_OpenBLAS && \
-    sed -i "s|^MPlib[[:space:]]*=.*|MPlib        = ${MPI_LIB}|" Make.Linux_OpenBLAS && \
-    sed -i "s|^LAinc[[:space:]]*=.*|LAinc        = -I${CBLAS_DIR}|" Make.Linux_OpenBLAS && \
-    sed -i "s|^LAlib[[:space:]]*=.*|LAlib        = -L${BLAS_LIB_DIR} -lopenblas|" Make.Linux_OpenBLAS && \
-    sed -i "s|^CC[[:space:]]*=.*|CC           = mpicc|" Make.Linux_OpenBLAS && \
-    sed -i "s|^CCFLAGS[[:space:]]*=.*|CCFLAGS      = \$(HPL_DEFS) -fomit-frame-pointer -O3 -w|" Make.Linux_OpenBLAS && \
-    sed -i "s|^LINKER[[:space:]]*=.*|LINKER       = mpicc|" Make.Linux_OpenBLAS && \
-    sed -i "s|^LINKFLAGS[[:space:]]*=.*|LINKFLAGS    = \$(CCFLAGS)|" Make.Linux_OpenBLAS && \
-    mkdir -p /usr/src/hpl/lib/Linux_OpenBLAS && \
-    make startup arch=Linux_OpenBLAS && \
-    make arch=Linux_OpenBLAS && \
-    ls -lh /opt/hpl/bin/Linux_OpenBLAS/xhpl
+# Same Make.<arch> recipe that compiled successfully in CI run #8:
+# start from HPL's own CBLAS template, override only paths/compilers.
+# NOTE: plain serial `make` on purpose — HPL 2.3's makefiles are not
+# parallel-safe without an extra patch.
+RUN CBLAS_DIR="$(dirname "$(find /usr/include -name 'cblas.h' | head -n1)")" \
+ && BLAS_LIB_DIR="$(dirname "$(find /usr/lib64 -name 'libopenblas.so' | head -n1)")" \
+ && MPI_INC="$(mpicc --showme:compile)" \
+ && MPI_LIB="$(mpicc --showme:link)" \
+ && echo "CBLAS_DIR=${CBLAS_DIR} BLAS_LIB_DIR=${BLAS_LIB_DIR}" \
+ && test -f "${CBLAS_DIR}/cblas.h" && test -e "${BLAS_LIB_DIR}/libopenblas.so" \
+ && cp setup/Make.Linux_PII_CBLAS Make.Linux_OpenBLAS \
+ && sed -i \
+      -e "s|^ARCH[[:space:]]*=.*|ARCH         = Linux_OpenBLAS|" \
+      -e "s|^TOPdir[[:space:]]*=.*|TOPdir       = /usr/src/hpl|" \
+      -e "s|^BINdir[[:space:]]*=.*|BINdir       = /opt/hpl/bin/\$(ARCH)|" \
+      -e "s|^LIBdir[[:space:]]*=.*|LIBdir       = /usr/src/hpl/lib/\$(ARCH)|" \
+      -e "s|^MPinc[[:space:]]*=.*|MPinc        = ${MPI_INC}|" \
+      -e "s|^MPlib[[:space:]]*=.*|MPlib        = ${MPI_LIB}|" \
+      -e "s|^LAinc[[:space:]]*=.*|LAinc        = -I${CBLAS_DIR}|" \
+      -e "s|^LAlib[[:space:]]*=.*|LAlib        = -L${BLAS_LIB_DIR} -lopenblas|" \
+      -e "s|^CC[[:space:]]*=.*|CC           = mpicc|" \
+      -e "s|^CCFLAGS[[:space:]]*=.*|CCFLAGS      = \$(HPL_DEFS) -fomit-frame-pointer -O3 -w|" \
+      -e "s|^LINKER[[:space:]]*=.*|LINKER       = mpicc|" \
+      -e "s|^LINKFLAGS[[:space:]]*=.*|LINKFLAGS    = \$(CCFLAGS)|" \
+      Make.Linux_OpenBLAS \
+ && mkdir -p /usr/src/hpl/lib/Linux_OpenBLAS /opt/hpl/bin/Linux_OpenBLAS \
+ && make startup arch=Linux_OpenBLAS \
+ && make arch=Linux_OpenBLAS \
+ && test -x /opt/hpl/bin/Linux_OpenBLAS/xhpl
 
-FROM rockylinux:9 AS runtime
+# Record the exact build inputs (goes into the image for provenance).
+RUN { echo "hpl_version=${HPL_VERSION}"; \
+      echo "hpl_tarball_sha256=${HPL_SHA256}"; \
+      echo "build_cc=$(gcc --version | head -n1)"; \
+      echo "build_mpicc=$(mpicc --showme:version 2>&1 | head -n1)"; \
+      rpm -q --qf 'build_pkg=%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}\n' \
+          openmpi openmpi-devel openblas-devel openblas-serial gcc || true; \
+    } > /opt/hpl/BUILD-INFO \
+ && cp Make.Linux_OpenBLAS /opt/hpl/Make.Linux_OpenBLAS \
+ && cat /opt/hpl/BUILD-INFO
+
+# ---------------------------------------------------------------- runtime ---
+FROM ${BASE_IMAGE} AS runtime
+
+ARG HPL_VERSION=2.3
+ARG GIT_COMMIT=unknown
+
+# openblas-serial  -> libopenblas.so.0 (single-threaded; one rank per core)
+# openssh-clients  -> lets Open MPI's launcher initialise in a container even
+#                     though every rank runs locally (no ssh is performed)
+# util-linux       -> lscpu, recorded in every run manifest
+RUN dnf -y --enablerepo=crb --setopt=install_weak_deps=False install \
+        openmpi openblas-serial openssh-clients util-linux \
+ && dnf clean all \
+ && useradd -u 1000 -m hpl \
+ && mkdir -p /work && chown 1000:1000 /work
 
 ENV PATH="/usr/lib64/openmpi/bin:${PATH}" \
-    LD_LIBRARY_PATH="/usr/lib64/openmpi/lib:${LD_LIBRARY_PATH:-}" \
-    PMIX_MCA_gds="^ds12,hash" \
-    OMPI_MCA_btl_vader_single_copy_mechanism="none" \
-    OMPI_MCA_pmix="^s1,s2,cray,isolated"
+    LD_LIBRARY_PATH="/usr/lib64/openmpi/lib" \
+    OMPI_MCA_btl_vader_single_copy_mechanism=none \
+    OPENBLAS_NUM_THREADS=1 \
+    OMP_NUM_THREADS=1 \
+    HPL_VERSION=${HPL_VERSION} \
+    HPL_IMAGE_GIT_COMMIT=${GIT_COMMIT}
 
-RUN dnf -y install --allowerasing openmpi openblas procps-ng && \
-    dnf clean all && \
-    mkdir -p /opt/hpl/bin/Linux_OpenBLAS
-
-COPY --from=builder /opt/hpl/bin/Linux_OpenBLAS/xhpl /opt/hpl/bin/Linux_OpenBLAS/xhpl
-COPY week5/build/HPL.dat /opt/hpl/bin/Linux_OpenBLAS/HPL.dat
+COPY --from=builder /opt/hpl/bin/Linux_OpenBLAS/xhpl /opt/hpl/bin/xhpl
+COPY --from=builder /opt/hpl/BUILD-INFO /opt/hpl/Make.Linux_OpenBLAS /opt/hpl/
 COPY week5/build/run_hpl.sh /usr/local/bin/run-hpl
 
-WORKDIR /opt/hpl/bin/Linux_OpenBLAS
+# Fail the BUILD (with a readable message) if any shared library is missing.
+RUN chmod 0755 /usr/local/bin/run-hpl \
+ && ldd /opt/hpl/bin/xhpl \
+ && if ldd /opt/hpl/bin/xhpl | grep -q 'not found'; then \
+        echo 'ERROR: xhpl has unresolved shared libraries (see ldd above)' >&2; exit 1; \
+    fi \
+ && rpm -q --qf 'runtime_pkg=%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}\n' \
+        openmpi openblas-serial >> /opt/hpl/BUILD-INFO \
+ && echo "image_git_commit=${GIT_COMMIT}" >> /opt/hpl/BUILD-INFO
 
-RUN /bin/bash -o pipefail -c " \
-    sed -i 's/^4096/1024/' /opt/hpl/bin/Linux_OpenBLAS/HPL.dat && \
-    sed -i 's/^128/64/' /opt/hpl/bin/Linux_OpenBLAS/HPL.dat && \
-    mpirun --allow-run-as-root --oversubscribe -np 4 ./xhpl 2>&1 | tee /tmp/smoke.out && \
-    cat /tmp/smoke.out && \
-    ! grep -qi 'FAILED' /tmp/smoke.out && \
-    grep -qi 'PASSED' /tmp/smoke.out && \
-    rm -f /tmp/smoke.out /opt/hpl/bin/Linux_OpenBLAS/HPL.out"
+LABEL org.opencontainers.image.title="hpl-runner" \
+      org.opencontainers.image.description="HPL ${HPL_VERSION} + Open MPI + OpenBLAS (EL9), SCC26 Week 5" \
+      org.opencontainers.image.revision="${GIT_COMMIT}"
 
-COPY week5/build/HPL.dat /opt/hpl/bin/Linux_OpenBLAS/HPL.dat
-
+USER 1000
+WORKDIR /work
 ENTRYPOINT ["/usr/local/bin/run-hpl"]
