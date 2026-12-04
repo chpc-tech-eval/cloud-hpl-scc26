@@ -11,6 +11,7 @@ resources:
   - acp-verification-sealed.yaml
   - acp-model-sealed.yaml
   - configmap.yaml
+  - hermes-managed-config.yaml
   - networkpolicy.yaml
   - postgres-bootstrap.yaml
   - postgres.yaml

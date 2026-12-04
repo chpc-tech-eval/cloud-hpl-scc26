@@ -91,8 +91,18 @@ spec:
         - 0.0.0.0
         - --port
         - "8080"
+        # Hermes requires >= 64K context. Qwen2.5 is trained on 32K; YaRN x2 is its documented
+        # extension to 64K. One slot so the whole window serves one request at a time.
         - -c
-        - "4096"
+        - "65536"
+        - --parallel
+        - "1"
+        - --rope-scaling
+        - yarn
+        - --rope-scale
+        - "2"
+        - --yarn-orig-ctx
+        - "32768"
         - -t
         - "4"
         - --api-key-file
@@ -115,8 +125,8 @@ spec:
           initialDelaySeconds: 60
           periodSeconds: 20
         resources:
-          requests: { cpu: "2", memory: 2Gi }
-          limits: { cpu: "4", memory: 3Gi }
+          requests: { cpu: "2", memory: 4Gi }
+          limits: { cpu: "4", memory: 5Gi }   # model 1.1 GB + 64K f16 KV cache ~1.8 GB
       volumes:
       - name: models
         persistentVolumeClaim: { claimName: llm-models }
