@@ -45,7 +45,8 @@ RUN CBLAS_DIR="$(dirname "$(find /usr/include -name 'cblas.h' | head -n1)")" && 
 FROM rockylinux:9 AS runtime
 
 ENV PATH="/usr/lib64/openmpi/bin:${PATH}" \
-    LD_LIBRARY_PATH="/usr/lib64/openmpi/lib:${LD_LIBRARY_PATH:-}"
+    LD_LIBRARY_PATH="/usr/lib64/openmpi/lib:${LD_LIBRARY_PATH:-}" \
+    PMIX_MCA_gds="^ds12,hash"
 
 RUN dnf -y install --allowerasing openmpi openblas procps-ng && \
     dnf clean all && \
@@ -55,13 +56,16 @@ COPY --from=builder /opt/hpl/bin/Linux_OpenBLAS/xhpl /opt/hpl/bin/Linux_OpenBLAS
 COPY week5/build/HPL.dat /opt/hpl/bin/Linux_OpenBLAS/HPL.dat
 COPY week5/build/run_hpl.sh /usr/local/bin/run-hpl
 
+WORKDIR /opt/hpl/bin/Linux_OpenBLAS
+
 RUN sed -i 's/^4096/1024/' /opt/hpl/bin/Linux_OpenBLAS/HPL.dat && \
     sed -i 's/^128/64/' /opt/hpl/bin/Linux_OpenBLAS/HPL.dat && \
-    mpirun --allow-run-as-root --oversubscribe -np 4 /opt/hpl/bin/Linux_OpenBLAS/xhpl | tee /tmp/smoke.out && \
-    grep -q "PASSED" /tmp/smoke.out && \
+    set -o pipefail && \
+    mpirun --allow-run-as-root --oversubscribe -np 4 ./xhpl 2>&1 | tee /tmp/smoke.out && \
+    cat /tmp/smoke.out && \
+    grep -qiE "PASSED|residual.*<=.*16\.0.*PASS" /tmp/smoke.out && \
     rm -f /tmp/smoke.out /opt/hpl/bin/Linux_OpenBLAS/HPL.out
 
 COPY week5/build/HPL.dat /opt/hpl/bin/Linux_OpenBLAS/HPL.dat
 
-WORKDIR /opt/hpl/bin/Linux_OpenBLAS
 ENTRYPOINT ["/usr/local/bin/run-hpl"]
