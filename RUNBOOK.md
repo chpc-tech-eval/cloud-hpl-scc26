@@ -116,3 +116,31 @@ git add evidence poster/figures
 git commit -m "evidence: week5 HPL runs + platform sweep for poster"
 git push
 ```
+
+## Two-node HPL (MPI Operator)
+
+**What changed:** the image now also contains an unprivileged sshd (uid 1000, port 2222, no keys baked in), and `run-hpl` has a rank mode. CI runs a **two-container smoke test** (two "workers" running sshd, a "launcher" with a hostfile), the same way the MPI Operator runs it, before publishing. One image digest serves single-node and two-node runs.
+
+### A. Build the new image (WORKSTATION → GitHub)
+Push. CI must show both smoke rows `residual_check: PASS` (the second one with `node_count: 2`). Use the **new digest** for everything from here on: single-node and two-node.
+
+### B. Install the operator through Argo (GitOps)
+```bash
+# where does the root app look for child Applications? which repos may the project use?
+ssh cp "kubectl -n argocd get application root -o jsonpath='{.spec.source.repoURL} {.spec.source.targetRevision} {.spec.source.path}{\"\n\"}'"
+ssh cp "kubectl -n argocd get appproject default -o jsonpath='{.spec.sourceRepos}{\"\n\"}'"
+```
+Copy `week5/k8s/mpi-operator-app.yaml` into that path. `sourceRepos` must allow `https://github.com/kubeflow/mpi-operator.git` (or `*`). Root tracks `dev`, so open a PR from `week5/reproducible-hpl` into `dev` and merge it. Then verify:
+```bash
+ssh cp "kubectl -n argocd get application mpi-operator; kubectl -n mpi-operator get deploy; kubectl get crd mpijobs.kubeflow.org"
+```
+
+### C. Run (WORKSTATION)
+```bash
+export IMG=ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:<new digest>
+PULL_SECRET=ghcr-pull HPL_N=46272 HPL_NB=192 HPL_P=3 HPL_Q=4 CPU_PER_WORKER=6 MEM_PER_WORKER=10Gi \
+  week5/scripts/hpl-run-2node.sh "$IMG"
+```
+Sizing: 2 workers × (6 CPU, 10Gi). N=46,272 puts ≈ 79% of each worker pod's memory into the matrix (≈ 8 GiB per worker). One MPI rank per CPU → 12 ranks, P×Q = 3×4. The worker pods are forced onto different nodes. The MPIJob is deleted after capture, which frees the CPUs. Evidence goes to `evidence/hpl/w5-2node-…/` (mpijob.yaml, placement, per-node files, HPL.dat, manifest, Prometheus incl. network bytes).
+
+Figures: `make_poster_figures.py` draws `fig_scaling_nodes` (1 node × 2/4/6 cores vs 2 nodes × 12 cores) once a two-node run exists.

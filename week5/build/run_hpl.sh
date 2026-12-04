@@ -19,6 +19,9 @@
 #   CPU_REQUEST_MILLI MEMORY_REQUEST_MI CPU_LIMIT_MILLI MEMORY_LIMIT_MI
 #   NODE_NAME POD_NAME POD_NAMESPACE   (Kubernetes Downward API)
 #   SMOKE=1                      tiny CI test (N=1000, NB=64, 1x2, oversubscribe)
+#   OMPI_MCA_orte_default_hostfile   set by the MPI Operator on the launcher ->
+#                                two-node mode: ranks start over ssh as `run-hpl --rank`
+#   WORKERS CPU_PER_WORKER MEMORY_PER_WORKER   two-node bookkeeping (submitter)
 #
 # Nothing secret is read or printed: only the allowlisted values below.
 
@@ -45,7 +48,14 @@ HPL_BCAST="${HPL_BCAST:-1}"   # broadcast 0=1rg 1=1rM 2=2rg 3=2rM 4=Lng 5=LnM
 HPL_DEPTH="${HPL_DEPTH:-1}"   # look-ahead depth
 HPL_SWAP="${HPL_SWAP:-2}"     # swapping 0=bin-exch 1=long 2=mix
 MPI_RANKS="${MPI_RANKS:-$((HPL_P * HPL_Q))}"
-MPI_EXTRA_ARGS="${MPI_EXTRA_ARGS:---bind-to none --use-hwthread-cpus}"
+# Two-node mode is detected from the hostfile the MPI Operator gives the launcher.
+HOSTFILE="${OMPI_MCA_orte_default_hostfile:-}"
+if [[ -n "$HOSTFILE" ]]; then
+  MPI_EXTRA_ARGS="${MPI_EXTRA_ARGS:---bind-to none}"
+else
+  MPI_EXTRA_ARGS="${MPI_EXTRA_ARGS:---bind-to none --use-hwthread-cpus}"
+fi
+MPI_IFACE="${MPI_IFACE:-eth0}"        # pod network interface used for MPI traffic
 RUN_ID="${RUN_ID:-hpl-$(date -u +%Y%m%dT%H%M%SZ)}"
 EXPERIMENT="${EXPERIMENT:-unspecified}"
 WORK_DIR="${WORK_DIR:-/work}"
@@ -62,6 +72,7 @@ rng HPL_PMAP 0 1; rng HPL_PFACT 0 2; rng HPL_RFACT 0 2; rng HPL_BCAST 0 5; rng H
 
 mkdir -p "$WORK_DIR" && cd "$WORK_DIR" || die "cannot use work dir $WORK_DIR"
 
+write_hpl_dat() {
 cat > HPL.dat <<EOF
 HPLinpack benchmark input file
 Innovative Computing Laboratory, University of Tennessee
@@ -95,6 +106,18 @@ ${HPL_SWAP}            SWAP (0=bin-exch,1=long,2=mix)
 1            Equilibration (0=no,1=yes)
 8            memory alignment in double (> 0)
 EOF
+}
+
+# --- rank mode (two-node runs) -------------------------------------------------
+# mpirun starts every rank as `run-hpl --rank` with the HPL_* variables forwarded.
+# HPL only reads HPL.dat on rank 0, so rank 0 writes it into its own working
+# directory (on whichever pod it landed) and every rank then becomes xhpl.
+if [[ "${1:-}" == "--rank" ]]; then
+  [[ "${OMPI_COMM_WORLD_RANK:-0}" == "0" ]] && write_hpl_dat
+  exec "$XHPL"
+fi
+
+write_hpl_dat
 
 # --- facts about the software and the CPU this run actually saw -------------
 pkg() { rpm -q --qf '%{NAME}-%{VERSION}-%{RELEASE}' "$1" 2>/dev/null || echo "unknown"; }
@@ -108,7 +131,22 @@ CGROUP_CPU_MAX="$(cat /sys/fs/cgroup/cpu.max 2>/dev/null || echo unknown)"
 # CPUs this process may run on (nproc would report OMP_NUM_THREADS instead)
 VISIBLE_CPUS="$(awk '/^Cpus_allowed_list/{print $2}' /proc/self/status 2>/dev/null || echo unknown)"
 
-MPI_CMD=(mpirun ${MPI_EXTRA_ARGS} -np "$MPI_RANKS" "$XHPL")
+if [[ -n "$HOSTFILE" ]]; then
+  [[ -r "$HOSTFILE" ]] || die "hostfile $HOSTFILE not readable"
+  NODE_COUNT="$(grep -cvE '^[[:space:]]*(#|$)' "$HOSTFILE")"
+  HOSTS="$(awk '!/^[[:space:]]*(#|$)/{print $1}' "$HOSTFILE" | paste -sd, -)"
+  FWD=()
+  for v in OPENBLAS_NUM_THREADS OMP_NUM_THREADS \
+           HPL_N HPL_NB HPL_P HPL_Q HPL_PMAP HPL_PFACT HPL_NBMIN HPL_NDIV HPL_RFACT HPL_BCAST HPL_DEPTH HPL_SWAP; do
+    export "$v"; FWD+=(-x "$v")
+  done
+  MPI_CMD=(mpirun --prefix /usr/lib64/openmpi --wdir "$WORK_DIR" "${FWD[@]}"
+           --mca btl tcp,self,vader --mca btl_vader_single_copy_mechanism none --mca btl_tcp_if_include "$MPI_IFACE" --mca oob_tcp_if_include "$MPI_IFACE"
+           ${MPI_EXTRA_ARGS} -np "$MPI_RANKS" /usr/local/bin/run-hpl --rank)
+else
+  NODE_COUNT=1; HOSTS="localhost"
+  MPI_CMD=(mpirun ${MPI_EXTRA_ARGS} -np "$MPI_RANKS" "$XHPL")
+fi
 HPL_DAT_SHA256="$(sha256sum HPL.dat | cut -d" " -f1)"
 echo "===== BEGIN HPL.dat ====="; cat HPL.dat; echo "===== END HPL.dat ====="
 
@@ -151,7 +189,11 @@ job_git_commit: $(q "${JOB_GIT_COMMIT:-unknown}")
 image_digest: $(q "${IMAGE_DIGEST:-unknown}")
 execution:
   platform: kubernetes
-  node_count: 1
+  node_count: ${NODE_COUNT}
+  mpi_hosts: $(q "$HOSTS")
+  workers: ${WORKERS:-1}
+  cpu_per_worker: $(q "${CPU_PER_WORKER:-}")
+  memory_per_worker: $(q "${MEMORY_PER_WORKER:-}")
   node_name: $(q "${NODE_NAME:-unknown}")
   pod_name: $(q "${POD_NAME:-unknown}")
   namespace: $(q "${POD_NAMESPACE:-unknown}")

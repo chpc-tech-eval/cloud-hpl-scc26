@@ -57,7 +57,7 @@ def load_runs(root: pathlib.Path) -> list[dict]:
             "dir": m.parent, "run_id": man.get("run_id", m.parent.name),
             "experiment": man.get("experiment", "unspecified"),
             "N": hpl.get("N"), "NB": hpl.get("NB"), "P": hpl.get("P"), "Q": hpl.get("Q"),
-            "ranks": ex.get("mpi_ranks"), "cpu_limit": ex.get("cpu_limit"), "memory_limit": ex.get("memory_limit"),
+            "ranks": ex.get("mpi_ranks"), "nodes": ex.get("node_count", 1), "cpu_limit": ex.get("cpu_limit"), "memory_limit": ex.get("memory_limit"),
             "node": ex.get("node_name"), "time_s": res.get("time_seconds"), "gflops": res.get("gflops"),
             "residual": res.get("residual"), "residual_check": res.get("residual_check"),
             "status": res.get("status"), "image_digest": man.get("image_digest"),
@@ -139,6 +139,39 @@ def fig_gflops(exp: str, rs: list[dict], out: pathlib.Path, rpeak_core: float | 
     save(fig, out, f"fig_gflops_{exp}")
 
 
+def fig_scaling(rs: list[dict], out: pathlib.Path, rpeak_core: float | None) -> None:
+    """Throughput vs cores, one node and two nodes on one chart (single series)."""
+    groups: dict[tuple, list[dict]] = {}
+    for r in rs:
+        groups.setdefault((r["nodes"], r["ranks"]), []).append(r)
+    keys = sorted(groups)
+    labels = [f"{n} node{'s' if n > 1 else ''}\n{c} cores" for n, c in keys]
+    meds = [statistics.median(x["gflops"] for x in groups[k]) for k in keys]
+    fig, ax = plt.subplots(figsize=(10, 5.6))
+    xs = range(len(keys))
+    ax.bar(xs, meds, width=0.45, color=SERIES, zorder=2)
+    for i, k in enumerate(keys):
+        vals = [x["gflops"] for x in groups[k]]
+        if len(vals) > 1:
+            ax.vlines(i, min(vals), max(vals), color=INK, linewidth=2, zorder=3)
+        ax.scatter([i] * len(vals), vals, s=36, color=INK, edgecolor=SURFACE, linewidth=1.5, zorder=4)
+        ax.annotate(f"{meds[i]:.0f}", (i, max(vals)), xytext=(0, 8), textcoords="offset points",
+                    ha="center", va="bottom", fontsize=14, color=INK)
+    ax.set_xticks(list(xs), labels)
+    ax.set_ylabel("GFLOP/s (higher is better)")
+    ax.set_ylim(0, max(max(x["gflops"] for x in rs) * 1.18, 1))
+    ax.set_title("HPL throughput vs cores: one node and two nodes", loc="left")
+    ns = sorted({f"{x['N']:,}" for x in rs})
+    note = (f"Bars: median of residual-PASS runs; dots: individual runs (n={len(rs)}). One MPI rank per core. "
+            f"Problem sizes used: N = {', '.join(ns)} (larger N on two nodes uses the extra memory).")
+    if rpeak_core:
+        effs = [m / (k[1] * rpeak_core) * 100 for m, k in zip(meds, keys)]
+        note += f" Efficiency vs assumed Rpeak ({rpeak_core:g} GFLOP/s/core): " + \
+                ", ".join(f"{l.replace(chr(10), ' ')} {e:.0f}%" for l, e in zip(labels, effs)) + "."
+    fig.text(0.0, -0.06, note, ha="left", va="top", fontsize=11, color=INK2, wrap=True)
+    save(fig, out, "fig_scaling_nodes")
+
+
 def prom_series(path: pathlib.Path):
     if not path.exists():
         return None
@@ -208,7 +241,7 @@ def main() -> None:
     if not runs:
         sys.exit(f"no manifests under {a.evidence} — run week5/scripts/hpl-run.sh first")
 
-    fields = ["run_id", "experiment", "N", "NB", "P", "Q", "ranks", "cpu_limit", "memory_limit", "node",
+    fields = ["run_id", "experiment", "nodes", "N", "NB", "P", "Q", "ranks", "cpu_limit", "memory_limit", "node",
               "time_s", "gflops", "residual", "residual_check", "status", "image_digest", "digest_verified",
               "git_commit", "window", "blas", "mpi", "cpu_model"]
     with open(out / "results.csv", "w", newline="") as f:
@@ -219,11 +252,11 @@ def main() -> None:
     rejected = [r for r in runs if r not in ok and r["experiment"] != "ci-smoke"]
     print(f"{len(runs)} runs: {len(ok)} accepted, {len(rejected)} rejected (kept in results.csv)")
 
-    lines = ["| Run | Exp. | N | NB | P×Q | CPU | Time (s) | GFLOP/s |" + (" Eff. |" if a.rpeak_per_core else "") + " Residual |",
-             "|---|---|---|---|---|---|---|---|" + ("---|" if a.rpeak_per_core else "") + "---|"]
+    lines = ["| Run | Exp. | Nodes | N | NB | P×Q | CPU | Time (s) | GFLOP/s |" + (" Eff. |" if a.rpeak_per_core else "") + " Residual |",
+             "|---|---|---|---|---|---|---|---|---|" + ("---|" if a.rpeak_per_core else "") + "---|"]
     for r in ok:
         eff = f" {r['gflops'] / (r['ranks'] * a.rpeak_per_core) * 100:.0f}% |" if a.rpeak_per_core else ""
-        lines.append(f"| `{r['run_id'][-16:]}` | {r['experiment']} | {r['N']:,} | {r['NB']} | {r['P']}×{r['Q']} | "
+        lines.append(f"| `{r['run_id'][-16:]}` | {r['experiment']} | {r['nodes']} | {r['N']:,} | {r['NB']} | {r['P']}×{r['Q']} | "
                      f"{r['cpu_limit']} | {r['time_s']:.1f} | {r['gflops']:.2f} |{eff} {r['residual']:.2e} PASS |")
     if a.rpeak_per_core:
         lines += ["", f"Efficiency assumes Rpeak = ranks × {a.rpeak_per_core:g} GFLOP/s per core (team estimate; see method)."]
@@ -238,6 +271,11 @@ def main() -> None:
         if len(rs) >= 2 and len({config_label(r, varied_param(rs)) for r in rs}) >= 2:
             fig_gflops(exp, rs, out, a.rpeak_per_core)
             print(f"  fig_gflops_{exp}: {len(rs)} runs")
+
+    scal = [r for r in ok if r["experiment"] in ("baseline", "cpu", "2node")]
+    if any(r["nodes"] and r["nodes"] > 1 for r in scal) and len({(r["nodes"], r["ranks"]) for r in scal}) >= 2:
+        fig_scaling(scal, out, a.rpeak_per_core)
+        print("  fig_scaling_nodes")
 
     pick = next((r for r in ok if r["run_id"] == a.telemetry_run), None) if a.telemetry_run else \
         max((r for r in ok if r["experiment"] == "baseline"), key=lambda r: r["time_s"] or 0, default=None) or \

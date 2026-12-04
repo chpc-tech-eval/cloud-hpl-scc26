@@ -67,6 +67,45 @@ jobs:
             hpl-runner:ci 2>&1 | tee smoke.log
           grep -qE '^  residual_check: PASS$' smoke.log
 
+      # 2b) Two-node smoke test: two "worker" containers run the image's
+      #     unprivileged sshd; a "launcher" container gets a hostfile exactly
+      #     like the MPI Operator provides. Proves ssh + rank mode + MPI over TCP.
+      - name: Two-node smoke test (ssh + hostfile, as the MPI Operator runs it)
+        run: |
+          set -euo pipefail
+          mkdir -p mpikeys
+          ssh-keygen -q -t ecdsa -b 521 -N '' -C ci-only -f mpikeys/id_rsa
+          cp mpikeys/id_rsa.pub mpikeys/authorized_keys
+          chmod 0644 mpikeys/*      # like a Secret volume: other owner, mode 0644
+          printf 'w0 slots=2\nw1 slots=2\n' > hostfile
+          docker network create hplnet
+          for w in w0 w1; do
+            docker run -d --name "$w" --hostname "$w" --network hplnet --shm-size=1g \
+              -v "$PWD/mpikeys:/home/hpl/.ssh:ro" \
+              --entrypoint /usr/sbin/sshd hpl-runner:ci -De -f /home/hpl/.sshd_config
+          done
+          for i in $(seq 1 30); do
+            if docker logs w0 2>&1 | grep -q 'Server listening' && docker logs w1 2>&1 | grep -q 'Server listening'; then break; fi
+            sleep 1
+          done
+          docker logs w0
+          docker run --rm --network hplnet --shm-size=1g \
+            -v "$PWD/mpikeys:/home/hpl/.ssh:ro" -v "$PWD/hostfile:/etc/mpi/hostfile:ro" \
+            -e OMPI_MCA_orte_default_hostfile=/etc/mpi/hostfile \
+            -e OMPI_MCA_plm_rsh_args='-o ConnectionAttempts=10' \
+            -e SMOKE=1 -e HPL_N=2000 -e HPL_NB=64 -e HPL_P=2 -e HPL_Q=2 -e WORKERS=2 \
+            -e RUN_ID="ci-2node-${GITHUB_RUN_ID}" -e JOB_GIT_COMMIT="${GITHUB_SHA}" \
+            hpl-runner:ci 2>&1 | tee smoke-2node.log
+          grep -qE '^  residual_check: PASS$' smoke-2node.log
+          grep -qE '^  node_count: 2$' smoke-2node.log
+
+      - name: Clean up two-node smoke containers
+        if: always()
+        run: |
+          docker rm -f w0 w1 >/dev/null 2>&1 || true
+          docker network rm hplnet >/dev/null 2>&1 || true
+          rm -rf mpikeys
+
       - name: Record build inputs
         if: always()
         run: |
@@ -79,6 +118,7 @@ jobs:
           name: hpl-ci-evidence-${{ github.sha }}
           path: |
             smoke.log
+            smoke-2node.log
             build-info.txt
 
       # 3) Publish only after the smoke test passed (reuses the build cache).
@@ -114,7 +154,8 @@ jobs:
             echo "| image | \`${{ steps.vars.outputs.image }}@${{ steps.push.outputs.digest }}\` |"
             echo "| git commit | \`${GITHUB_SHA}\` |"
             echo "| base image | \`${{ steps.vars.outputs.base }}\` |"
-            echo "| smoke test | $(grep -E '^  (gflops|residual_check):' smoke.log | tr -s ' ' | paste -sd ' ' -) |"
+            echo "| smoke test (1 container) | $(grep -E '^  (gflops|residual_check):' smoke.log | tr -s ' ' | paste -sd ' ' -) |"
+            echo "| smoke test (2 containers, ssh) | $(grep -E '^  (node_count|gflops|residual_check):' smoke-2node.log | tr -s ' ' | paste -sd ' ' -) |"
             echo ""
             echo '```'
             cat build-info.txt

@@ -91,14 +91,39 @@ ARG HPL_VERSION=2.3
 ARG GIT_COMMIT=unknown
 
 # openblas-serial  -> libopenblas.so.0 (single-threaded; one rank per core)
-# openssh-clients  -> lets Open MPI's launcher initialise in a container even
-#                     though every rank runs locally (no ssh is performed)
+# openssh-clients  -> Open MPI's launcher (also needed for single-node runs)
+# openssh-server   -> two-node runs: MPI Operator workers run an unprivileged
+#                     sshd so the launcher can start ranks on them
 # util-linux       -> lscpu, recorded in every run manifest
 RUN dnf -y --enablerepo=crb --setopt=install_weak_deps=False install \
-        openmpi openblas-serial openssh-clients util-linux \
+        openmpi openblas-serial openssh-clients openssh-server util-linux \
  && dnf clean all \
  && useradd -u 1000 -m hpl \
  && mkdir -p /work && chown 1000:1000 /work
+
+# --- two-node (MPI Operator) ssh setup, non-root, same pattern as the
+#     operator's own base image: sshd runs as uid 1000 on port 2222, using the
+#     per-job key the operator mounts at /home/hpl/.ssh (sshAuthMountPath).
+#     No keys are baked into the image.
+RUN printf '%s\n' \
+      'Port 2222' \
+      'PidFile /home/hpl/sshd.pid' \
+      'HostKey /home/hpl/.ssh/id_rsa' \
+      'AuthorizedKeysFile .ssh/authorized_keys' \
+      'StrictModes no' \
+      'PasswordAuthentication no' \
+      'KbdInteractiveAuthentication no' \
+      'PermitRootLogin no' \
+      'UsePAM no' \
+      > /home/hpl/.sshd_config \
+ && printf '%s\n' \
+      'Host *' \
+      '    Port 2222' \
+      '    StrictHostKeyChecking no' \
+      '    UserKnownHostsFile /dev/null' \
+      '    LogLevel ERROR' \
+      > /etc/ssh/ssh_config.d/05-mpi.conf \
+ && chown 1000:1000 /home/hpl/.sshd_config
 
 ENV PATH="/usr/lib64/openmpi/bin:${PATH}" \
     LD_LIBRARY_PATH="/usr/lib64/openmpi/lib" \
