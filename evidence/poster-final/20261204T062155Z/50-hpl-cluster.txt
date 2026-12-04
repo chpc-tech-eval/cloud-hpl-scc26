@@ -1,0 +1,5 @@
+# host: cp   captured: 2026-12-04T06:22:50Z
+$ kubectl -n hpl-bench get jobs,pods -o wide 2>&1
+No resources found in hpl-bench namespace.
+[exit 0]
+

@@ -1,0 +1,14 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: ghcr-pull
+  namespace: hpl-bench
+spec:
+  encryptedData:
+    .dockerconfigjson: AgBfg7LFiipJYIOmTA0Q5PGiq9SJAgyKVCzvtCslMzOSMj802LS2h7M1c9hbD4qAX6VW7uCd3ASpWWS4W4lI2hvznECIpvNgj7fdjC/Z3xzhAoqGoRwjFdJAPOqkr+42p/AJKHNYIET6UBl6Q8wBBVtkSo300mvfgFmmYmJQsQovjoHNAAlEIG7RhOmKaw4f7qv3Gedk6YOKobQ6bV+Cwb4ps8TJWY4eaTwXRdJ9tzC/EDeP4eaRDynm0N9/KgVB9nB3hvenC+g83XmukRx4B0VfGLp6P07CAOUXcn6qwE8W6Yh1NZdliyzG7TZia/vunGQnOQ15230YqQzoOQIu8IiFc8FAPv+lbf8T8pQ/dFFvc64cEa0gdfx6P5mE5Bs1+HFh5+voMYeiaWXt7B4My84hhPlEvlWbHNhm6ureh9HvdmRXg2LK3ObRcMQql/QYRYOGwtmlxUQm7qlwGgGxBw2cY++l5kfZeI7keM/Xq9Re8mPYBYtQvvvc+dO/EP2YtNp+LHTw7pqvH5RFNv3UH+SQIBm83tmxh76T/e7zGb4fDfDdz1dlYU1VylAoFpCFy76S4dJwL+7O/n6PLw5acyBsvfRgp2or5zXijHti3S9BGkLg5sXEMCmQ89VCSIMHujN3Yzde2VsqvfDBEKQCkBBoXPGoGK7mEbMt2rDi8cfmHydaxZzgg2wXA2ZidmYtggXZXz86lVVQEdOkoydDBwuFQjHm0EbPtuntFvSg+m/ATuo7dMn/oYCiIRB+p+6btpjhoi0OL9J8l+cft6NUI6RRk1TB0u3ggQrEJxqDREfeo/4nob8TqyouCMUjSMO390MKn+7yxHzDKZVTv2HLOM89W6lJjdFXoqeJLjCQ1V3w8bk4UFpd5EzBKk+JNomH17YUKrllmiNyWF1lNOVjVfSamUEExjcuhZuE3+n37/ImyIoA10iaYFTOCKk=
+  template:
+    metadata:
+      name: ghcr-pull
+      namespace: hpl-bench
+    type: kubernetes.io/dockerconfigjson

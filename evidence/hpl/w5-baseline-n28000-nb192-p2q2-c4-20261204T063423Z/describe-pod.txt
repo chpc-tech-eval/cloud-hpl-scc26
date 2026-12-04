@@ -1,0 +1,86 @@
+Name:             w5-baseline-n28000-nb192-p2q2-c4-20261204t063423z-2ksqc
+Namespace:        hpl-bench
+Priority:         0
+Service Account:  default
+Node:             k8s-worker-01.novalocal/10.83.0.251
+Start Time:       Fri, 04 Dec 2026 06:34:27 +0000
+Labels:           app.kubernetes.io/name=hpl-runner
+                  batch.kubernetes.io/controller-uid=0a17daa4-13aa-49ec-afd9-9664773bc6dd
+                  batch.kubernetes.io/job-name=w5-baseline-n28000-nb192-p2q2-c4-20261204t063423z
+                  controller-uid=0a17daa4-13aa-49ec-afd9-9664773bc6dd
+                  job-name=w5-baseline-n28000-nb192-p2q2-c4-20261204t063423z
+                  scc.chpc/experiment=baseline
+Annotations:      <none>
+Status:           Pending
+IP:               10.0.2.188
+IPs:
+  IP:           10.0.2.188
+Controlled By:  Job/w5-baseline-n28000-nb192-p2q2-c4-20261204t063423z
+Containers:
+  hpl:
+    Container ID:   
+    Image:          ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:c18b4baee73997c20e8aa0b5dd09cc171c9c2b1457f7aa8d20cab52e435bce21
+    Image ID:       
+    Port:           <none>
+    Host Port:      <none>
+    State:          Waiting
+      Reason:       ErrImagePull
+    Ready:          False
+    Restart Count:  0
+    Limits:
+      cpu:     4
+      memory:  8Gi
+    Requests:
+      cpu:     4
+      memory:  8Gi
+    Environment:
+      RUN_ID:             w5-baseline-n28000-nb192-p2q2-c4-20261204T063423Z
+      EXPERIMENT:         baseline
+      IMAGE_DIGEST:       sha256:c18b4baee73997c20e8aa0b5dd09cc171c9c2b1457f7aa8d20cab52e435bce21
+      JOB_GIT_COMMIT:     cbbdae358d5b3edb3214820113fed8dfb58c5f1c
+      HPL_N:              28000
+      HPL_NB:             192
+      HPL_P:              2
+      HPL_Q:              2
+      MPI_RANKS:          4
+      NODE_NAME:           (v1:spec.nodeName)
+      POD_NAME:           w5-baseline-n28000-nb192-p2q2-c4-20261204t063423z-2ksqc (v1:metadata.name)
+      POD_NAMESPACE:      hpl-bench (v1:metadata.namespace)
+      CPU_REQUEST_MILLI:  4000 (requests.cpu)
+      CPU_LIMIT_MILLI:    4000 (limits.cpu)
+      MEMORY_REQUEST_MI:  8192 (requests.memory)
+      MEMORY_LIMIT_MI:    8192 (limits.memory)
+    Mounts:
+      /dev/shm from dshm (rw)
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-tljkr (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       False 
+  ContainersReady             False 
+  PodScheduled                True 
+Volumes:
+  dshm:
+    Type:       EmptyDir (a temporary directory that shares a pod's lifetime)
+    Medium:     Memory
+    SizeLimit:  512Mi
+  kube-api-access-tljkr:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   Guaranteed
+Node-Selectors:              kubernetes.io/hostname=k8s-worker-01.novalocal
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type     Reason     Age   From               Message
+  ----     ------     ----  ----               -------
+  Normal   Scheduled  4s    default-scheduler  Successfully assigned hpl-bench/w5-baseline-n28000-nb192-p2q2-c4-20261204t063423z-2ksqc to k8s-worker-01.novalocal
+  Normal   Pulling    4s    kubelet            spec.containers{hpl}: Pulling image "ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:c18b4baee73997c20e8aa0b5dd09cc171c9c2b1457f7aa8d20cab52e435bce21"
+  Warning  Failed     3s    kubelet            spec.containers{hpl}: Failed to pull image "ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:c18b4baee73997c20e8aa0b5dd09cc171c9c2b1457f7aa8d20cab52e435bce21": failed to pull and unpack image "ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:c18b4baee73997c20e8aa0b5dd09cc171c9c2b1457f7aa8d20cab52e435bce21": failed to resolve image: failed to authorize: failed to fetch anonymous token: unexpected status from GET request to https://ghcr.io/token?scope=repository%3Achpc-tech-eval%2Fcloud-hpl-scc26%2Fhpl-runner%3Apull&service=ghcr.io: 401 Unauthorized
+  Warning  Failed     3s    kubelet            spec.containers{hpl}: Error: ErrImagePull
+  Normal   BackOff    3s    kubelet            spec.containers{hpl}: Back-off pulling image "ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:c18b4baee73997c20e8aa0b5dd09cc171c9c2b1457f7aa8d20cab52e435bce21"
+  Warning  Failed     3s    kubelet            spec.containers{hpl}: Error: ImagePullBackOff

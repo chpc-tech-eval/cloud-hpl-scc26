@@ -1,0 +1,36 @@
+# Argo CD Application: Kubeflow MPI Operator, pinned to upstream release v0.8.2
+# (operator image mpioperator/mpi-operator:0.8.2). Installs into namespace
+# `mpi-operator`: the MPIJob CRD, a ServiceAccount, ClusterRoles/Binding and
+# one Deployment.
+#
+# Documented departure from the course baseline (record it in the paper/poster):
+#   * cluster-wide component added for Week-5 two-node HPL only;
+#   * its ClusterRole can create pods/exec, secrets, services, jobs (needed to
+#     run MPI launchers/workers and hand them per-job SSH keys);
+#   * remove it in Week 7 cleanup if the team does not keep two-node runs.
+#
+# Place this file wherever the team's root Application picks up child
+# Applications (see RUNBOOK step "Install the MPI Operator").
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: mpi-operator
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/kubeflow/mpi-operator.git
+    targetRevision: v0.8.2
+    path: deploy/v2beta1
+    directory:
+      include: mpi-operator.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: mpi-operator
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true      # the MPIJob CRD is too large for client-side apply annotations
+      - CreateNamespace=true

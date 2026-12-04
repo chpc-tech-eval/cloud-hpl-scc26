@@ -1,0 +1,13 @@
+# host: cp   captured: 2026-12-04T06:22:48Z
+$ kubectl get ns | grep -Ei 'agent|acp|hermes' || echo 'no ACP/Hermes namespace found'
+no ACP/Hermes namespace found
+[exit 0]
+
+$ kubectl -n agent-control-plane get all,pvc 2>&1 | head -n 40
+No resources found in agent-control-plane namespace.
+[exit 0]
+
+$ kubectl -n argocd get applications --no-headers | grep -Ei 'agent|acp|hermes' || echo 'no ACP Argo application'
+no ACP Argo application
+[exit 0]
+

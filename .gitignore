@@ -7,7 +7,7 @@ clouds.yaml
 *.pem
 *.key
 *.crt.private
-secrets-private/infrastructure/ansible/inventories/private/hosts.yml
+secrets-private/
 infrastructure/ansible/inventories/private/hosts.yml
 node_modules/
 dist/

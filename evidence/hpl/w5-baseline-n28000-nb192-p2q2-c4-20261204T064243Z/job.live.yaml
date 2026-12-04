@@ -1,0 +1,156 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"batch/v1","kind":"Job","metadata":{"annotations":{"scc.chpc/git-dirty":"true","scc.chpc/job-git-commit":"cbbdae358d5b3edb3214820113fed8dfb58c5f1c","scc.chpc/run-id":"w5-baseline-n28000-nb192-p2q2-c4-20261204T064243Z"},"labels":{"app.kubernetes.io/name":"hpl-runner","scc.chpc/experiment":"baseline"},"name":"w5-baseline-n28000-nb192-p2q2-c4-20261204t064243z","namespace":"hpl-bench"},"spec":{"activeDeadlineSeconds":3600,"backoffLimit":0,"template":{"metadata":{"labels":{"app.kubernetes.io/name":"hpl-runner","scc.chpc/experiment":"baseline"}},"spec":{"containers":[{"env":[{"name":"RUN_ID","value":"w5-baseline-n28000-nb192-p2q2-c4-20261204T064243Z"},{"name":"EXPERIMENT","value":"baseline"},{"name":"IMAGE_DIGEST","value":"sha256:c18b4baee73997c20e8aa0b5dd09cc171c9c2b1457f7aa8d20cab52e435bce21"},{"name":"JOB_GIT_COMMIT","value":"cbbdae358d5b3edb3214820113fed8dfb58c5f1c"},{"name":"HPL_N","value":"28000"},{"name":"HPL_NB","value":"192"},{"name":"HPL_P","value":"2"},{"name":"HPL_Q","value":"2"},{"name":"MPI_RANKS","value":"4"},{"name":"NODE_NAME","valueFrom":{"fieldRef":{"fieldPath":"spec.nodeName"}}},{"name":"POD_NAME","valueFrom":{"fieldRef":{"fieldPath":"metadata.name"}}},{"name":"POD_NAMESPACE","valueFrom":{"fieldRef":{"fieldPath":"metadata.namespace"}}},{"name":"CPU_REQUEST_MILLI","valueFrom":{"resourceFieldRef":{"containerName":"hpl","divisor":"1m","resource":"requests.cpu"}}},{"name":"CPU_LIMIT_MILLI","valueFrom":{"resourceFieldRef":{"containerName":"hpl","divisor":"1m","resource":"limits.cpu"}}},{"name":"MEMORY_REQUEST_MI","valueFrom":{"resourceFieldRef":{"containerName":"hpl","divisor":"1Mi","resource":"requests.memory"}}},{"name":"MEMORY_LIMIT_MI","valueFrom":{"resourceFieldRef":{"containerName":"hpl","divisor":"1Mi","resource":"limits.memory"}}}],"image":"ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:c18b4baee73997c20e8aa0b5dd09cc171c9c2b1457f7aa8d20cab52e435bce21","imagePullPolicy":"IfNotPresent","name":"hpl","resources":{"limits":{"cpu":"4","memory":"8Gi"},"requests":{"cpu":"4","memory":"8Gi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]}},"volumeMounts":[{"mountPath":"/dev/shm","name":"dshm"}]}],"imagePullSecrets":[{"name":"ghcr-pull"}],"nodeSelector":{"kubernetes.io/hostname":"k8s-worker-01.novalocal"},"restartPolicy":"Never","securityContext":{"runAsNonRoot":true,"runAsUser":1000},"volumes":[{"emptyDir":{"medium":"Memory","sizeLimit":"512Mi"},"name":"dshm"}]}},"ttlSecondsAfterFinished":86400}}
+    scc.chpc/git-dirty: "true"
+    scc.chpc/job-git-commit: cbbdae358d5b3edb3214820113fed8dfb58c5f1c
+    scc.chpc/run-id: w5-baseline-n28000-nb192-p2q2-c4-20261204T064243Z
+  creationTimestamp: "2026-12-04T06:42:47Z"
+  generation: 1
+  labels:
+    app.kubernetes.io/name: hpl-runner
+    scc.chpc/experiment: baseline
+  name: w5-baseline-n28000-nb192-p2q2-c4-20261204t064243z
+  namespace: hpl-bench
+  resourceVersion: "11849127"
+  uid: 6f0f8922-c626-49e2-9efe-7e8f9b28e47c
+spec:
+  activeDeadlineSeconds: 3600
+  backoffLimit: 0
+  completionMode: NonIndexed
+  completions: 1
+  manualSelector: false
+  parallelism: 1
+  podReplacementPolicy: TerminatingOrFailed
+  selector:
+    matchLabels:
+      batch.kubernetes.io/controller-uid: 6f0f8922-c626-49e2-9efe-7e8f9b28e47c
+  suspend: false
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hpl-runner
+        batch.kubernetes.io/controller-uid: 6f0f8922-c626-49e2-9efe-7e8f9b28e47c
+        batch.kubernetes.io/job-name: w5-baseline-n28000-nb192-p2q2-c4-20261204t064243z
+        controller-uid: 6f0f8922-c626-49e2-9efe-7e8f9b28e47c
+        job-name: w5-baseline-n28000-nb192-p2q2-c4-20261204t064243z
+        scc.chpc/experiment: baseline
+    spec:
+      containers:
+      - env:
+        - name: RUN_ID
+          value: w5-baseline-n28000-nb192-p2q2-c4-20261204T064243Z
+        - name: EXPERIMENT
+          value: baseline
+        - name: IMAGE_DIGEST
+          value: sha256:c18b4baee73997c20e8aa0b5dd09cc171c9c2b1457f7aa8d20cab52e435bce21
+        - name: JOB_GIT_COMMIT
+          value: cbbdae358d5b3edb3214820113fed8dfb58c5f1c
+        - name: HPL_N
+          value: "28000"
+        - name: HPL_NB
+          value: "192"
+        - name: HPL_P
+          value: "2"
+        - name: HPL_Q
+          value: "2"
+        - name: MPI_RANKS
+          value: "4"
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              apiVersion: v1
+              fieldPath: spec.nodeName
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              apiVersion: v1
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              apiVersion: v1
+              fieldPath: metadata.namespace
+        - name: CPU_REQUEST_MILLI
+          valueFrom:
+            resourceFieldRef:
+              containerName: hpl
+              divisor: 1m
+              resource: requests.cpu
+        - name: CPU_LIMIT_MILLI
+          valueFrom:
+            resourceFieldRef:
+              containerName: hpl
+              divisor: 1m
+              resource: limits.cpu
+        - name: MEMORY_REQUEST_MI
+          valueFrom:
+            resourceFieldRef:
+              containerName: hpl
+              divisor: 1Mi
+              resource: requests.memory
+        - name: MEMORY_LIMIT_MI
+          valueFrom:
+            resourceFieldRef:
+              containerName: hpl
+              divisor: 1Mi
+              resource: limits.memory
+        image: ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:c18b4baee73997c20e8aa0b5dd09cc171c9c2b1457f7aa8d20cab52e435bce21
+        imagePullPolicy: IfNotPresent
+        name: hpl
+        resources:
+          limits:
+            cpu: "4"
+            memory: 8Gi
+          requests:
+            cpu: "4"
+            memory: 8Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /dev/shm
+          name: dshm
+      dnsPolicy: ClusterFirst
+      imagePullSecrets:
+      - name: ghcr-pull
+      nodeSelector:
+        kubernetes.io/hostname: k8s-worker-01.novalocal
+      restartPolicy: Never
+      schedulerName: default-scheduler
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      terminationGracePeriodSeconds: 30
+      volumes:
+      - emptyDir:
+          medium: Memory
+          sizeLimit: 512Mi
+        name: dshm
+  ttlSecondsAfterFinished: 86400
+status:
+  completionTime: "2026-12-04T06:44:17Z"
+  conditions:
+  - lastProbeTime: "2026-12-04T06:44:17Z"
+    lastTransitionTime: "2026-12-04T06:44:17Z"
+    message: Reached expected number of succeeded pods
+    reason: CompletionsReached
+    status: "True"
+    type: SuccessCriteriaMet
+  - lastProbeTime: "2026-12-04T06:44:17Z"
+    lastTransitionTime: "2026-12-04T06:44:17Z"
+    message: Reached expected number of succeeded pods
+    reason: CompletionsReached
+    status: "True"
+    type: Complete
+  ready: 0
+  startTime: "2026-12-04T06:42:47Z"
+  succeeded: 1
+  terminating: 0
+  uncountedTerminatedPods: {}

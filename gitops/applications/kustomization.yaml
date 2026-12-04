@@ -13,3 +13,4 @@ resources:
   - wazuh-indexer.yaml
   - wazuh-dashboard.yaml
   - student-platform.yaml
+  - mpi-operator.yaml
