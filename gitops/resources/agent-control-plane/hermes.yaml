@@ -32,7 +32,7 @@ spec:
   template:
     metadata:
       annotations:
-        acp/config-revision: "2-in-cluster-model"   # bump to roll the worker after config/key changes
+        acp/config-revision: "3-managed-config"   # bump to roll the worker after config/key changes
       labels:
         app.kubernetes.io/part-of: agent-control-plane
         acp-role: worker
@@ -78,6 +78,9 @@ spec:
           mountPath: /var/lib/hermes
         - name: tmp
           mountPath: /tmp
+        - name: hermes-managed
+          mountPath: /etc/hermes
+          readOnly: true
         readinessProbe:
           exec:
             command:
@@ -102,6 +105,9 @@ spec:
           limits:
             memory: 2Gi
       volumes:
+      - name: hermes-managed
+        configMap:
+          name: hermes-managed-config
       - name: tmp
         emptyDir:
           sizeLimit: 256Mi

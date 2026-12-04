@@ -1,0 +1,13 @@
+# Operator-managed Hermes policy, read from /etc/hermes (overrides the profile config).
+# Without it Hermes tries to pip-install optional provider packages (e.g. boto3 for
+# Bedrock) at runtime; our network policy blocks PyPI, so each run hung until timeout.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hermes-managed-config
+  annotations:
+    argocd.argoproj.io/sync-wave: '-2'
+data:
+  config.yaml: |
+    security:
+      allow_lazy_installs: false
