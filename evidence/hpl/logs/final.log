@@ -1,0 +1,50 @@
+######## round 1 2026-12-04T08:27:13Z
+==> w5-2nodenb-n46336-nb256-p3q4-w2x6-20261204T082713Z: matrix ≈ 15 GiB total, ≈ 8190 MiB per worker = 79% of 10Gi
+mpijob.kubeflow.org/w5-2n-nb256-20261204t082713z created
+==> waiting for mpijob/w5-2n-nb256-20261204t082713z (timeout 3600s)
+==> mpijob state: Created Succeeded
+==> waiting 45s for the last scrapes, then querying Prometheus
+    prom_pod_cpu_cores: ok
+    prom_pod_cpu_cores_by_pod: ok
+    prom_pod_memory_bytes: ok
+    prom_pod_cpu_throttled: ok
+    prom_pod_net_rx_bytes_by_pod: ok
+    prom_node_busy_cores: ok
+    prom_node_steal_cores: ok
+==> mpijob deleted (pods freed); evidence kept
+==> evidence in evidence/hpl/w5-2nodenb-n46336-nb256-p3q4-w2x6-20261204T082713Z
+  node_count: 2
+  status: "completed"
+  time_seconds: 106.46
+  gflops: 6.2302e+02
+  residual_check: PASS
+worker_nodes: "k8s-worker-01.novalocal,k8s-worker-02.novalocal"
+workers_on_distinct_nodes: true
+image_digest_verified: true
+==> ACCEPTED run (residual PASS)
+==> w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204T083003Z: matrix ≈ 15 GiB total, ≈ 8122 MiB per worker = 79% of 10Gi
+mpijob.kubeflow.org/w5-2n-nb224-20261204t083003z created
+==> waiting for mpijob/w5-2n-nb224-20261204t083003z (timeout 3600s)
+==> mpijob state: Created Succeeded
+==> waiting 45s for the last scrapes, then querying Prometheus
+    prom_pod_cpu_cores: ok
+    prom_pod_cpu_cores_by_pod: ok
+    prom_pod_memory_bytes: ok
+    prom_pod_cpu_throttled: ok
+    prom_pod_net_rx_bytes_by_pod: ok
+    prom_node_busy_cores: ok
+    prom_node_steal_cores: ok
+==> mpijob deleted (pods freed); evidence kept
+==> evidence in evidence/hpl/w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204T083003Z
+  node_count: 2
+  status: "completed"
+  time_seconds: 99.40
+  gflops: 6.5901e+02
+  residual_check: PASS
+worker_nodes: "k8s-worker-01.novalocal,k8s-worker-02.novalocal"
+workers_on_distinct_nodes: true
+image_digest_verified: true
+==> ACCEPTED run (residual PASS)
+==> w5-2nodenb-n46272-nb192-p3q4-w2x6-20261204T083252Z: matrix ≈ 15 GiB total, ≈ 8167 MiB per worker = 79% of 10Gi
+mpijob.kubeflow.org/w5-2n-nb192-20261204t083252z created
+==> waiting for mpijob/w5-2n-nb192-20261204t083252z (timeout 3600s)
