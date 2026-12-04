@@ -1,0 +1,733 @@
+apiVersion: v1
+items:
+- apiVersion: v1
+  kind: Pod
+  metadata:
+    creationTimestamp: "2026-12-04T08:17:13Z"
+    generateName: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08-launcher-
+    generation: 1
+    labels:
+      batch.kubernetes.io/controller-uid: a8cef594-35bf-4794-8663-edff8fbf6e98
+      batch.kubernetes.io/job-name: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08-launcher
+      controller-uid: a8cef594-35bf-4794-8663-edff8fbf6e98
+      job-name: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08-launcher
+      scc.chpc/role: launcher
+      scc.chpc/run: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08
+      training.kubeflow.org/job-name: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08
+      training.kubeflow.org/job-role: launcher
+      training.kubeflow.org/operator-name: mpi-operator
+    name: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08-launcher-94tvd
+    namespace: hpl-bench
+    ownerReferences:
+    - apiVersion: batch/v1
+      blockOwnerDeletion: true
+      controller: true
+      kind: Job
+      name: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08-launcher
+      uid: a8cef594-35bf-4794-8663-edff8fbf6e98
+    resourceVersion: "11868208"
+    uid: 01e0918d-20d7-40ee-bd6d-a0e74b03786f
+  spec:
+    containers:
+    - env:
+      - name: RUN_ID
+        value: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204T081709Z
+      - name: EXPERIMENT
+        value: 2nodenb
+      - name: IMAGE_DIGEST
+        value: sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f
+      - name: JOB_GIT_COMMIT
+        value: 7b7dde8364fc1adc70de0d43b45da79d896be252
+      - name: HPL_N
+        value: "46336"
+      - name: HPL_NB
+        value: "128"
+      - name: HPL_P
+        value: "3"
+      - name: HPL_Q
+        value: "4"
+      - name: MPI_RANKS
+        value: "12"
+      - name: WORKERS
+        value: "2"
+      - name: CPU_PER_WORKER
+        value: "6"
+      - name: MEMORY_PER_WORKER
+        value: 10Gi
+      - name: CPU_REQUEST_MILLI
+        value: "12000"
+      - name: CPU_LIMIT_MILLI
+        value: "12000"
+      - name: MEMORY_REQUEST_MI
+        value: "20480"
+      - name: MEMORY_LIMIT_MI
+        value: "20480"
+      - name: NODE_NAME
+        valueFrom:
+          fieldRef:
+            apiVersion: v1
+            fieldPath: spec.nodeName
+      - name: POD_NAME
+        valueFrom:
+          fieldRef:
+            apiVersion: v1
+            fieldPath: metadata.name
+      - name: POD_NAMESPACE
+        valueFrom:
+          fieldRef:
+            apiVersion: v1
+            fieldPath: metadata.namespace
+      - name: K_MPI_JOB_ROLE
+        value: launcher
+      - name: OMPI_MCA_orte_keep_fqdn_hostnames
+        value: "true"
+      - name: OMPI_MCA_orte_default_hostfile
+        value: /etc/mpi/hostfile
+      - name: OMPI_MCA_plm_rsh_args
+        value: -o ConnectionAttempts=10
+      - name: OMPI_MCA_orte_set_default_slots
+        value: "6"
+      - name: NVIDIA_VISIBLE_DEVICES
+      - name: NVIDIA_DRIVER_CAPABILITIES
+      image: ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f
+      imagePullPolicy: IfNotPresent
+      name: launcher
+      resources:
+        limits:
+          cpu: 500m
+          memory: 512Mi
+        requests:
+          cpu: 500m
+          memory: 512Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+          - ALL
+      terminationMessagePath: /dev/termination-log
+      terminationMessagePolicy: File
+      volumeMounts:
+      - mountPath: /home/hpl/.ssh
+        name: ssh-auth
+      - mountPath: /etc/mpi
+        name: mpi-job-config
+      - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+        name: kube-api-access-4jc25
+        readOnly: true
+    dnsPolicy: ClusterFirst
+    enableServiceLinks: true
+    hostname: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08-launcher
+    imagePullSecrets:
+    - name: ghcr-pull
+    nodeName: k8s-worker-01.novalocal
+    preemptionPolicy: PreemptLowerPriority
+    priority: 0
+    restartPolicy: Never
+    schedulerName: default-scheduler
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+    serviceAccount: default
+    serviceAccountName: default
+    subdomain: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08
+    terminationGracePeriodSeconds: 30
+    tolerations:
+    - effect: NoExecute
+      key: node.kubernetes.io/not-ready
+      operator: Exists
+      tolerationSeconds: 300
+    - effect: NoExecute
+      key: node.kubernetes.io/unreachable
+      operator: Exists
+      tolerationSeconds: 300
+    volumes:
+    - name: ssh-auth
+      secret:
+        defaultMode: 420
+        items:
+        - key: ssh-privatekey
+          path: id_rsa
+        - key: ssh-publickey
+          path: id_rsa.pub
+        - key: ssh-publickey
+          path: authorized_keys
+        secretName: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08-ssh
+    - configMap:
+        defaultMode: 420
+        items:
+        - key: hostfile
+          mode: 292
+          path: hostfile
+        - key: discover_hosts.sh
+          mode: 365
+          path: discover_hosts.sh
+        name: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08-config
+      name: mpi-job-config
+    - name: kube-api-access-4jc25
+      projected:
+        defaultMode: 420
+        sources:
+        - serviceAccountToken:
+            expirationSeconds: 3607
+            path: token
+        - configMap:
+            items:
+            - key: ca.crt
+              path: ca.crt
+            name: kube-root-ca.crt
+        - downwardAPI:
+            items:
+            - fieldRef:
+                apiVersion: v1
+                fieldPath: metadata.namespace
+              path: namespace
+  status:
+    allocatedResources:
+      cpu: 500m
+      memory: 512Mi
+    conditions:
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-04T08:19:11Z"
+      observedGeneration: 1
+      status: "False"
+      type: PodReadyToStartContainers
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-04T08:17:13Z"
+      observedGeneration: 1
+      reason: PodCompleted
+      status: "True"
+      type: Initialized
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-04T08:19:10Z"
+      observedGeneration: 1
+      reason: PodCompleted
+      status: "False"
+      type: Ready
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-04T08:19:10Z"
+      observedGeneration: 1
+      reason: PodCompleted
+      status: "False"
+      type: ContainersReady
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-04T08:17:13Z"
+      observedGeneration: 1
+      status: "True"
+      type: PodScheduled
+    containerStatuses:
+    - allocatedResources:
+        cpu: 500m
+        memory: 512Mi
+      containerID: containerd://5776b704efcd6b97e62773a97f8c36f453134ae71370d9c7d99d0a9a7be7a9d5
+      image: sha256:b9901441b58cfca195f840e8a85ed9e9489bcc6cc8557bbc44712987e5cac722
+      imageID: ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f
+      lastState: {}
+      name: launcher
+      ready: false
+      resources:
+        limits:
+          cpu: 500m
+          memory: 512Mi
+        requests:
+          cpu: 500m
+          memory: 512Mi
+      restartCount: 0
+      started: false
+      state:
+        terminated:
+          containerID: containerd://5776b704efcd6b97e62773a97f8c36f453134ae71370d9c7d99d0a9a7be7a9d5
+          exitCode: 0
+          finishedAt: "2026-12-04T08:19:09Z"
+          reason: Completed
+          startedAt: "2026-12-04T08:17:14Z"
+      user:
+        linux:
+          gid: 1000
+          supplementalGroups:
+          - 1000
+          uid: 1000
+      volumeMounts:
+      - mountPath: /home/hpl/.ssh
+        name: ssh-auth
+      - mountPath: /etc/mpi
+        name: mpi-job-config
+      - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+        name: kube-api-access-4jc25
+        readOnly: true
+        recursiveReadOnly: Disabled
+    hostIP: 10.83.0.251
+    hostIPs:
+    - ip: 10.83.0.251
+    observedGeneration: 1
+    phase: Succeeded
+    podIP: 10.0.2.145
+    podIPs:
+    - ip: 10.0.2.145
+    qosClass: Guaranteed
+    resources:
+      requests:
+        memory: 512Mi
+    startTime: "2026-12-04T08:17:13Z"
+- apiVersion: v1
+  kind: Pod
+  metadata:
+    creationTimestamp: "2026-12-04T08:17:12Z"
+    generation: 1
+    labels:
+      scc.chpc/role: worker
+      scc.chpc/run: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08
+      training.kubeflow.org/job-name: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08
+      training.kubeflow.org/job-role: worker
+      training.kubeflow.org/operator-name: mpi-operator
+      training.kubeflow.org/replica-index: "0"
+    name: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08-worker-0
+    namespace: hpl-bench
+    ownerReferences:
+    - apiVersion: kubeflow.org/v2beta1
+      blockOwnerDeletion: true
+      controller: true
+      kind: MPIJob
+      name: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08
+      uid: 3b0d85b5-4495-46f9-b586-4f0bd42569b2
+    resourceVersion: "11868109"
+    uid: 39c68b51-3940-4072-9eb7-24dc132ddb9a
+  spec:
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+          - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+              - k8s-worker-01.novalocal
+              - k8s-worker-02.novalocal
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+        - labelSelector:
+            matchLabels:
+              scc.chpc/role: worker
+              scc.chpc/run: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08
+          topologyKey: kubernetes.io/hostname
+    containers:
+    - args:
+      - -De
+      - -f
+      - /home/hpl/.sshd_config
+      command:
+      - /usr/sbin/sshd
+      env:
+      - name: K_MPI_JOB_ROLE
+        value: worker
+      image: ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f
+      imagePullPolicy: IfNotPresent
+      name: hpl
+      readinessProbe:
+        failureThreshold: 3
+        periodSeconds: 2
+        successThreshold: 1
+        tcpSocket:
+          port: 2222
+        timeoutSeconds: 1
+      resources:
+        limits:
+          cpu: "6"
+          memory: 10Gi
+        requests:
+          cpu: "6"
+          memory: 10Gi
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+          - ALL
+      terminationMessagePath: /dev/termination-log
+      terminationMessagePolicy: File
+      volumeMounts:
+      - mountPath: /dev/shm
+        name: dshm
+      - mountPath: /home/hpl/.ssh
+        name: ssh-auth
+      - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+        name: kube-api-access-vpmqq
+        readOnly: true
+    dnsConfig:
+      searches:
+      - w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08.hpl-bench.svc.cluster.local
+    dnsPolicy: ClusterFirst
+    enableServiceLinks: true
+    hostname: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08-worker-0
+    imagePullSecrets:
+    - name: ghcr-pull
+    nodeName: k8s-worker-01.novalocal
+    preemptionPolicy: PreemptLowerPriority
+    priority: 0
+    restartPolicy: Never
+    schedulerName: default-scheduler
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+    serviceAccount: default
+    serviceAccountName: default
+    subdomain: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08
+    terminationGracePeriodSeconds: 30
+    tolerations:
+    - effect: NoExecute
+      key: node.kubernetes.io/not-ready
+      operator: Exists
+      tolerationSeconds: 300
+    - effect: NoExecute
+      key: node.kubernetes.io/unreachable
+      operator: Exists
+      tolerationSeconds: 300
+    volumes:
+    - emptyDir:
+        medium: Memory
+        sizeLimit: 1Gi
+      name: dshm
+    - name: ssh-auth
+      secret:
+        defaultMode: 420
+        items:
+        - key: ssh-privatekey
+          path: id_rsa
+        - key: ssh-publickey
+          path: id_rsa.pub
+        - key: ssh-publickey
+          path: authorized_keys
+        secretName: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08-ssh
+    - name: kube-api-access-vpmqq
+      projected:
+        defaultMode: 420
+        sources:
+        - serviceAccountToken:
+            expirationSeconds: 3607
+            path: token
+        - configMap:
+            items:
+            - key: ca.crt
+              path: ca.crt
+            name: kube-root-ca.crt
+        - downwardAPI:
+            items:
+            - fieldRef:
+                apiVersion: v1
+                fieldPath: metadata.namespace
+              path: namespace
+  status:
+    allocatedResources:
+      cpu: "6"
+      memory: 10Gi
+    conditions:
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-04T08:17:13Z"
+      observedGeneration: 1
+      status: "True"
+      type: PodReadyToStartContainers
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-04T08:17:12Z"
+      observedGeneration: 1
+      status: "True"
+      type: Initialized
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-04T08:17:13Z"
+      observedGeneration: 1
+      status: "True"
+      type: Ready
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-04T08:17:13Z"
+      observedGeneration: 1
+      status: "True"
+      type: ContainersReady
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-04T08:17:12Z"
+      observedGeneration: 1
+      status: "True"
+      type: PodScheduled
+    containerStatuses:
+    - allocatedResources:
+        cpu: "6"
+        memory: 10Gi
+      containerID: containerd://979f1b06cbb510c5dd1fdd9abdbd9931c7ea0fe5bc741bff98dc6f2a6cf9c824
+      image: sha256:b9901441b58cfca195f840e8a85ed9e9489bcc6cc8557bbc44712987e5cac722
+      imageID: ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f
+      lastState: {}
+      name: hpl
+      ready: true
+      resources:
+        limits:
+          cpu: "6"
+          memory: 10Gi
+        requests:
+          cpu: "6"
+          memory: 10Gi
+      restartCount: 0
+      started: true
+      state:
+        running:
+          startedAt: "2026-12-04T08:17:13Z"
+      user:
+        linux:
+          gid: 1000
+          supplementalGroups:
+          - 1000
+          uid: 1000
+      volumeMounts:
+      - mountPath: /dev/shm
+        name: dshm
+      - mountPath: /home/hpl/.ssh
+        name: ssh-auth
+      - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+        name: kube-api-access-vpmqq
+        readOnly: true
+        recursiveReadOnly: Disabled
+    hostIP: 10.83.0.251
+    hostIPs:
+    - ip: 10.83.0.251
+    observedGeneration: 1
+    phase: Running
+    podIP: 10.0.2.240
+    podIPs:
+    - ip: 10.0.2.240
+    qosClass: Guaranteed
+    resources:
+      limits:
+        cpu: "6"
+        memory: 10Gi
+      requests:
+        cpu: 5993m
+        memory: 10Gi
+    startTime: "2026-12-04T08:17:12Z"
+- apiVersion: v1
+  kind: Pod
+  metadata:
+    creationTimestamp: "2026-12-04T08:17:12Z"
+    generation: 1
+    labels:
+      scc.chpc/role: worker
+      scc.chpc/run: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08
+      training.kubeflow.org/job-name: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08
+      training.kubeflow.org/job-role: worker
+      training.kubeflow.org/operator-name: mpi-operator
+      training.kubeflow.org/replica-index: "1"
+    name: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08-worker-1
+    namespace: hpl-bench
+    ownerReferences:
+    - apiVersion: kubeflow.org/v2beta1
+      blockOwnerDeletion: true
+      controller: true
+      kind: MPIJob
+      name: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08
+      uid: 3b0d85b5-4495-46f9-b586-4f0bd42569b2
+    resourceVersion: "11868105"
+    uid: 59f50a19-b9be-489a-89f9-f53188cb0030
+  spec:
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+          - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+              - k8s-worker-01.novalocal
+              - k8s-worker-02.novalocal
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+        - labelSelector:
+            matchLabels:
+              scc.chpc/role: worker
+              scc.chpc/run: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08
+          topologyKey: kubernetes.io/hostname
+    containers:
+    - args:
+      - -De
+      - -f
+      - /home/hpl/.sshd_config
+      command:
+      - /usr/sbin/sshd
+      env:
+      - name: K_MPI_JOB_ROLE
+        value: worker
+      image: ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f
+      imagePullPolicy: IfNotPresent
+      name: hpl
+      readinessProbe:
+        failureThreshold: 3
+        periodSeconds: 2
+        successThreshold: 1
+        tcpSocket:
+          port: 2222
+        timeoutSeconds: 1
+      resources:
+        limits:
+          cpu: "6"
+          memory: 10Gi
+        requests:
+          cpu: "6"
+          memory: 10Gi
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+          - ALL
+      terminationMessagePath: /dev/termination-log
+      terminationMessagePolicy: File
+      volumeMounts:
+      - mountPath: /dev/shm
+        name: dshm
+      - mountPath: /home/hpl/.ssh
+        name: ssh-auth
+      - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+        name: kube-api-access-6rrxp
+        readOnly: true
+    dnsConfig:
+      searches:
+      - w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08.hpl-bench.svc.cluster.local
+    dnsPolicy: ClusterFirst
+    enableServiceLinks: true
+    hostname: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08-worker-1
+    imagePullSecrets:
+    - name: ghcr-pull
+    nodeName: k8s-worker-02.novalocal
+    preemptionPolicy: PreemptLowerPriority
+    priority: 0
+    restartPolicy: Never
+    schedulerName: default-scheduler
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+    serviceAccount: default
+    serviceAccountName: default
+    subdomain: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08
+    terminationGracePeriodSeconds: 30
+    tolerations:
+    - effect: NoExecute
+      key: node.kubernetes.io/not-ready
+      operator: Exists
+      tolerationSeconds: 300
+    - effect: NoExecute
+      key: node.kubernetes.io/unreachable
+      operator: Exists
+      tolerationSeconds: 300
+    volumes:
+    - emptyDir:
+        medium: Memory
+        sizeLimit: 1Gi
+      name: dshm
+    - name: ssh-auth
+      secret:
+        defaultMode: 420
+        items:
+        - key: ssh-privatekey
+          path: id_rsa
+        - key: ssh-publickey
+          path: id_rsa.pub
+        - key: ssh-publickey
+          path: authorized_keys
+        secretName: w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204t08-ssh
+    - name: kube-api-access-6rrxp
+      projected:
+        defaultMode: 420
+        sources:
+        - serviceAccountToken:
+            expirationSeconds: 3607
+            path: token
+        - configMap:
+            items:
+            - key: ca.crt
+              path: ca.crt
+            name: kube-root-ca.crt
+        - downwardAPI:
+            items:
+            - fieldRef:
+                apiVersion: v1
+                fieldPath: metadata.namespace
+              path: namespace
+  status:
+    allocatedResources:
+      cpu: "6"
+      memory: 10Gi
+    conditions:
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-04T08:17:13Z"
+      observedGeneration: 1
+      status: "True"
+      type: PodReadyToStartContainers
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-04T08:17:12Z"
+      observedGeneration: 1
+      status: "True"
+      type: Initialized
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-04T08:17:13Z"
+      observedGeneration: 1
+      status: "True"
+      type: Ready
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-04T08:17:13Z"
+      observedGeneration: 1
+      status: "True"
+      type: ContainersReady
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-04T08:17:12Z"
+      observedGeneration: 1
+      status: "True"
+      type: PodScheduled
+    containerStatuses:
+    - allocatedResources:
+        cpu: "6"
+        memory: 10Gi
+      containerID: containerd://e5301537cf00abb20950096928d50dfe2ef47ee16928ce1b6abec65363029fbd
+      image: sha256:b9901441b58cfca195f840e8a85ed9e9489bcc6cc8557bbc44712987e5cac722
+      imageID: ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f
+      lastState: {}
+      name: hpl
+      ready: true
+      resources:
+        limits:
+          cpu: "6"
+          memory: 10Gi
+        requests:
+          cpu: "6"
+          memory: 10Gi
+      restartCount: 0
+      started: true
+      state:
+        running:
+          startedAt: "2026-12-04T08:17:13Z"
+      user:
+        linux:
+          gid: 1000
+          supplementalGroups:
+          - 1000
+          uid: 1000
+      volumeMounts:
+      - mountPath: /dev/shm
+        name: dshm
+      - mountPath: /home/hpl/.ssh
+        name: ssh-auth
+      - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+        name: kube-api-access-6rrxp
+        readOnly: true
+        recursiveReadOnly: Disabled
+    hostIP: 10.83.0.160
+    hostIPs:
+    - ip: 10.83.0.160
+    observedGeneration: 1
+    phase: Running
+    podIP: 10.0.1.174
+    podIPs:
+    - ip: 10.0.1.174
+    qosClass: Guaranteed
+    resources:
+      limits:
+        cpu: "6"
+        memory: 10Gi
+      requests:
+        cpu: 5993m
+        memory: 10Gi
+    startTime: "2026-12-04T08:17:12Z"
+kind: List
+metadata:
+  resourceVersion: ""

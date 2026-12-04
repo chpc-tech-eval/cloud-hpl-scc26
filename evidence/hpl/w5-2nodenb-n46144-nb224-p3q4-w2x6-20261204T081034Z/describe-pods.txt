@@ -1,0 +1,250 @@
+Name:             w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204t08-launcher-cdjfw
+Namespace:        hpl-bench
+Priority:         0
+Service Account:  default
+Node:             k8s-worker-01.novalocal/10.83.0.251
+Start Time:       Fri, 04 Dec 2026 08:10:39 +0000
+Labels:           batch.kubernetes.io/controller-uid=bcd73b06-3519-4af1-a601-dd963db20277
+                  batch.kubernetes.io/job-name=w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204t08-launcher
+                  controller-uid=bcd73b06-3519-4af1-a601-dd963db20277
+                  job-name=w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204t08-launcher
+                  scc.chpc/role=launcher
+                  scc.chpc/run=w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204t08
+                  training.kubeflow.org/job-name=w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204t08
+                  training.kubeflow.org/job-role=launcher
+                  training.kubeflow.org/operator-name=mpi-operator
+Annotations:      <none>
+Status:           Succeeded
+IP:               10.0.2.43
+IPs:
+  IP:           10.0.2.43
+Controlled By:  Job/w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204t08-launcher
+Containers:
+  launcher:
+    Container ID:   containerd://55367fd68c3befdb7e5a98621b1f2bc3bf92d27dc2b65dd4dbbb3a8ec3fb8995
+    Image:          ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f
+    Image ID:       ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f
+    Port:           <none>
+    Host Port:      <none>
+    State:          Terminated
+      Reason:       Completed
+      Exit Code:    0
+      Started:      Fri, 04 Dec 2026 08:10:40 +0000
+      Finished:     Fri, 04 Dec 2026 08:12:30 +0000
+    Ready:          False
+    Restart Count:  0
+    Limits:
+      cpu:     500m
+      memory:  512Mi
+    Requests:
+      cpu:     500m
+      memory:  512Mi
+    Environment:
+      RUN_ID:                             w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204T081034Z
+      EXPERIMENT:                         2nodenb
+      IMAGE_DIGEST:                       sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f
+      JOB_GIT_COMMIT:                     7b7dde8364fc1adc70de0d43b45da79d896be252
+      HPL_N:                              46144
+      HPL_NB:                             224
+      HPL_P:                              3
+      HPL_Q:                              4
+      MPI_RANKS:                          12
+      WORKERS:                            2
+      CPU_PER_WORKER:                     6
+      MEMORY_PER_WORKER:                  10Gi
+      CPU_REQUEST_MILLI:                  12000
+      CPU_LIMIT_MILLI:                    12000
+      MEMORY_REQUEST_MI:                  20480
+      MEMORY_LIMIT_MI:                    20480
+      NODE_NAME:                           (v1:spec.nodeName)
+      POD_NAME:                           w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204t08-launcher-cdjfw (v1:metadata.name)
+      POD_NAMESPACE:                      hpl-bench (v1:metadata.namespace)
+      K_MPI_JOB_ROLE:                     launcher
+      OMPI_MCA_orte_keep_fqdn_hostnames:  true
+      OMPI_MCA_orte_default_hostfile:     /etc/mpi/hostfile
+      OMPI_MCA_plm_rsh_args:              -o ConnectionAttempts=10
+      OMPI_MCA_orte_set_default_slots:    6
+      NVIDIA_VISIBLE_DEVICES:             
+      NVIDIA_DRIVER_CAPABILITIES:         
+    Mounts:
+      /etc/mpi from mpi-job-config (rw)
+      /home/hpl/.ssh from ssh-auth (rw)
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-2c2f8 (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   False 
+  Initialized                 True 
+  Ready                       False 
+  ContainersReady             False 
+  PodScheduled                True 
+Volumes:
+  ssh-auth:
+    Type:        Secret (a volume populated by a Secret)
+    SecretName:  w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204t08-ssh
+    Optional:    false
+  mpi-job-config:
+    Type:      ConfigMap (a volume populated by a ConfigMap)
+    Name:      w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204t08-config
+    Optional:  false
+  kube-api-access-2c2f8:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   Guaranteed
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+
+
+Name:             w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204t08-worker-0
+Namespace:        hpl-bench
+Priority:         0
+Service Account:  default
+Node:             k8s-worker-01.novalocal/10.83.0.251
+Start Time:       Fri, 04 Dec 2026 08:10:38 +0000
+Labels:           scc.chpc/role=worker
+                  scc.chpc/run=w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204t08
+                  training.kubeflow.org/job-name=w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204t08
+                  training.kubeflow.org/job-role=worker
+                  training.kubeflow.org/operator-name=mpi-operator
+                  training.kubeflow.org/replica-index=0
+Annotations:      <none>
+Status:           Running
+IP:               10.0.2.156
+IPs:
+  IP:           10.0.2.156
+Controlled By:  MPIJob/w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204t08
+Containers:
+  hpl:
+    Container ID:  containerd://fe4004cb0fe9c4c2a9c0f969483cc1a0902dd0ed2acfa47a4b7d9864d448a774
+    Image:         ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f
+    Image ID:      ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f
+    Port:          <none>
+    Host Port:     <none>
+    Command:
+      /usr/sbin/sshd
+    Args:
+      -De
+      -f
+      /home/hpl/.sshd_config
+    State:          Running
+      Started:      Fri, 04 Dec 2026 08:10:39 +0000
+    Ready:          True
+    Restart Count:  0
+    Limits:
+      cpu:     6
+      memory:  10Gi
+    Requests:
+      cpu:      6
+      memory:   10Gi
+    Readiness:  tcp-socket :2222 delay=0s timeout=1s period=2s #success=1 #failure=3
+    Environment:
+      K_MPI_JOB_ROLE:  worker
+    Mounts:
+      /dev/shm from dshm (rw)
+      /home/hpl/.ssh from ssh-auth (rw)
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-67smn (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       True 
+  ContainersReady             True 
+  PodScheduled                True 
+Volumes:
+  dshm:
+    Type:       EmptyDir (a temporary directory that shares a pod's lifetime)
+    Medium:     Memory
+    SizeLimit:  1Gi
+  ssh-auth:
+    Type:        Secret (a volume populated by a Secret)
+    SecretName:  w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204t08-ssh
+    Optional:    false
+  kube-api-access-67smn:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   Guaranteed
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+
+
+Name:             w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204t08-worker-1
+Namespace:        hpl-bench
+Priority:         0
+Service Account:  default
+Node:             k8s-worker-02.novalocal/10.83.0.160
+Start Time:       Fri, 04 Dec 2026 08:10:38 +0000
+Labels:           scc.chpc/role=worker
+                  scc.chpc/run=w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204t08
+                  training.kubeflow.org/job-name=w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204t08
+                  training.kubeflow.org/job-role=worker
+                  training.kubeflow.org/operator-name=mpi-operator
+                  training.kubeflow.org/replica-index=1
+Annotations:      <none>
+Status:           Running
+IP:               10.0.1.110
+IPs:
+  IP:           10.0.1.110
+Controlled By:  MPIJob/w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204t08
+Containers:
+  hpl:
+    Container ID:  containerd://a184f8bfa2ffbe5f5b4c612b1a0deec7aa0554104f393da252866eede96adb01
+    Image:         ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f
+    Image ID:      ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f
+    Port:          <none>
+    Host Port:     <none>
+    Command:
+      /usr/sbin/sshd
+    Args:
+      -De
+      -f
+      /home/hpl/.sshd_config
+    State:          Running
+      Started:      Fri, 04 Dec 2026 08:10:39 +0000
+    Ready:          True
+    Restart Count:  0
+    Limits:
+      cpu:     6
+      memory:  10Gi
+    Requests:
+      cpu:      6
+      memory:   10Gi
+    Readiness:  tcp-socket :2222 delay=0s timeout=1s period=2s #success=1 #failure=3
+    Environment:
+      K_MPI_JOB_ROLE:  worker
+    Mounts:
+      /dev/shm from dshm (rw)
+      /home/hpl/.ssh from ssh-auth (rw)
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-mc4tp (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       True 
+  ContainersReady             True 
+  PodScheduled                True 
+Volumes:
+  dshm:
+    Type:       EmptyDir (a temporary directory that shares a pod's lifetime)
+    Medium:     Memory
+    SizeLimit:  1Gi
+  ssh-auth:
+    Type:        Secret (a volume populated by a Secret)
+    SecretName:  w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204t08-ssh
+    Optional:    false
+  kube-api-access-mc4tp:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   Guaranteed
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
