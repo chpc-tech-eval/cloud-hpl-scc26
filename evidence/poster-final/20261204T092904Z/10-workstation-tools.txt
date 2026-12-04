@@ -1,0 +1,14 @@
+$ terraform version | head -n2
+Terraform v1.17.3
+on linux_amd64
+[exit 0]
+
+$ grep -A1 'provider "registry.terraform.io' infrastructure/terraform/environment/.terraform.lock.hcl
+provider "registry.terraform.io/terraform-provider-openstack/openstack" {
+  version     = "3.4.0"
+[exit 0]
+
+$ ansible --version | head -n1
+ansible [core 2.16.3]
+[exit 0]
+

@@ -1,0 +1,10 @@
+# accepted/failed HPL runs captured under evidence/hpl/
+w5-2node-n46272-nb192-p3q4-w2x6-20261204T074234Z   N: 46272  NB: 192  P: 3  Q: 4  gflops: 6.0928e+02  residual_check: PASS
+w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204T081034Z   N: 46144  NB: 224  P: 3  Q: 4  gflops: 6.4415e+02  residual_check: PASS
+w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204T083003Z   N: 46144  NB: 224  P: 3  Q: 4  gflops: 6.5901e+02  residual_check: PASS
+w5-2nodenb-n46240-nb160-p3q4-w2x6-20261204T081348Z   N: 46240  NB: 160  P: 3  Q: 4  gflops: 6.3404e+02  residual_check: PASS
+w5-2nodenb-n46336-nb128-p3q4-w2x6-20261204T081709Z   N: 46336  NB: 128  P: 3  Q: 4  gflops: 6.2228e+02  residual_check: PASS
+w5-2nodenb-n46336-nb256-p3q4-w2x6-20261204T075205Z   N: 46336  NB: 256  P: 3  Q: 4  gflops: 6.1325e+02  residual_check: PASS
+w5-2nodenb-n46336-nb256-p3q4-w2x6-20261204T082713Z   N: 46336  NB: 256  P: 3  Q: 4  gflops: 6.2302e+02  residual_check: PASS
+w5-baseline-n28000-nb192-p2q2-c4-20261204T064243Z   N: 28000  NB: 192  P: 2  Q: 2  gflops: 2.5931e+02  residual_check: PASS
+w5-baseline-n28000-nb192-p2q2-c4-20261204T070049Z   N: 28000  NB: 192  P: 2  Q: 2  gflops: 2.6192e+02  residual_check: PASS
