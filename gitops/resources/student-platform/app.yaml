@@ -16,13 +16,13 @@ spec:
         - name: ghcr-pull
       containers:
         - name: app
-          image: ghcr.io/chpc-tech-eval/cloud-hpl-scc26/student-platform@sha256:PLATFORM_DIGEST
+          image: ghcr.io/chpc-tech-eval/cloud-hpl-scc26/student-platform@sha256:ab45969a682664334951c31a68ad2c302925d41bade1845ace6eba24067400fb
           ports:
             - containerPort: 8080
           env:
             - { name: TEAM_NAME, value: "CPUT CD Spears" }
             - { name: TEAM_SLUG, value: "cput-cd-spears" }
-            - { name: GIT_SHA, value: "PLATFORM_SHA" }
+            - { name: GIT_SHA, value: "b4cddb1" }
             - { name: ACP_URL, value: "http://agent-control-plane-api.agent-control-plane.svc.cluster.local:8080" }
             - { name: ACP_TENANT, value: "cput-cd-spears" }
             - { name: ACP_SIGNING_KEY_FILE, value: /var/run/acp-signing/private.pem }
