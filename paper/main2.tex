@@ -1,1 +1,302 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
 
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{cite}
+\usepackage[hyphens]{url}
+\usepackage{xcolor}
+
+% ---------------------------------------------------------------------------
+% EVIDENCE CONVENTION FOR THIS DRAFT
+%   \todo{...}  = value NOT yet in the evidence we have; fill from the run
+%                 manifest / repo / Prometheus export. Renders in red so no
+%                 placeholder can survive into the final PDF unnoticed.
+%   Every number printed without \todo{} comes from the accepted-run log of
+%   2026-12-04 (round 1), or is arithmetic on those numbers (stated as such).
+% ---------------------------------------------------------------------------
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{Reproducible HPL Benchmarking on a Small OpenStack--Kubernetes Platform}
+
+\author{\IEEEauthorblockN{Carl Lamprecht, Ntokozo Tyanase, Tsedi Relebogile Nkwane, Thapelo Vundla}
+\IEEEauthorblockA{Centre for High Performance Computing / SCC26 Student Project\\
+South Africa\\
+\{205133681, 250070480, 241081238, 231248822\}@mycput.ac.za}
+\and
+\IEEEauthorblockN{Maanda Mulaudzi}
+\IEEEauthorblockA{Mentor\\
+218091532@cput.ac.za}}
+
+\begin{document}
+\maketitle
+
+% WRITE LAST. Draft below is constrained to evidence already in hand; revise
+% once the NB=192 run and any repeats are accepted.
+\begin{abstract}
+Benchmark numbers from cloud-hosted clusters are hard to trust unless the
+software, placement and verification behind each number can be recovered.
+We built a small OpenStack-hosted Kubernetes cluster and a pipeline that runs
+High-Performance Linpack (HPL) as a Kubeflow MPIJob from a versioned container
+image, verifies the image digest and worker placement, checks the HPL
+residual, and captures Prometheus telemetry for the run window before a run is
+accepted. On two virtual worker nodes with 12 MPI ranks ($P{\times}Q=3{\times}4$)
+and problem sizes sized to 79\% of a 10\,GiB per-worker memory limit, two
+accepted runs reached 623.0 and 659.0\,GFLOP/s for block sizes 256 and 224.
+Each reported figure is traceable to a retained evidence directory, and the
+GFLOP/s values can be recomputed from $N$ and wall time. \todo{one sentence on
+fraction of peak, once $R_\mathrm{peak}$ is established}.
+\end{abstract}
+
+\begin{IEEEkeywords}
+OpenStack, Kubernetes, GitOps, reproducibility, HPL, MPI Operator,
+benchmarking, Prometheus
+\end{IEEEkeywords}
+
+% ===========================================================================
+\section{Introduction}
+% Written after the contribution is clear (writing-order step 6).
+HPL is the standard dense linear-algebra benchmark for distributed-memory
+systems~\cite{hpl}. On bare-metal clusters its methodology is well
+established; on cloud platforms, additional layers---virtual machines,
+container images, an orchestrator that decides where processes run, and
+resource limits enforced by cgroups---can each change the result, and are
+easy to leave unrecorded. A GFLOP/s figure without its image, placement and
+verification status cannot be reproduced or meaningfully compared.
+
+This student project asks a narrow question: \emph{can a small
+OpenStack--Kubernetes platform produce HPL results whose provenance is
+complete enough that each number can be rebuilt and checked, and what does the
+platform deliver under controlled parameter changes?} We do not attempt to
+compete with bare-metal performance.
+
+Our contributions are:
+\begin{enumerate}
+  \item A benchmark pipeline that runs HPL as a Kubeflow MPIJob from a
+        digest-pinned image and \emph{accepts} a run only if the residual
+        check passes, the image digest is verified, and workers are on
+        distinct nodes.
+  \item Automatic capture of Prometheus pod- and node-level telemetry for each
+        run window, stored with the HPL output in a per-run evidence
+        directory.
+  \item A controlled two-node experiment varying only the HPL block size $NB$
+        at fixed memory occupancy and process grid, with results reported
+        together with their limitations.
+\end{enumerate}
+
+% ===========================================================================
+\section{System Architecture and Context}
+The platform (Fig.~\ref{fig:architecture}) has three layers. OpenStack
+provides five virtual machines on the Sebowa cloud, a student-sized
+derivative of the \texttt{infra-hpc-qc-k8s} reference topology
+(Table~\ref{tab:hosts}). \texttt{edge-01} is the bastion/VPN, DNS and host
+firewall; \texttt{api-lb-01} provides a stable Kubernetes API endpoint via
+HAProxy; \texttt{k8s-cp-01} is the single control plane. HPL runs only on
+the two workers, \texttt{k8s-worker-01} and \texttt{k8s-worker-02}, each
+with 8~vCPU and 16\,GiB RAM. \todo{confirm flavour name and that deployed
+VMs match Table~\ref{tab:hosts}; CPU model; inter-VM network}. Kubernetes
+\todo{version, distribution} runs on these VMs.
+
+\begin{table}[t]
+\centering
+\caption{Reference VM sizing for the student POC.}
+\label{tab:hosts}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrl}
+\toprule
+Host & vCPU & RAM & Role \\
+\midrule
+\texttt{edge-01}       & 4 & 10\,GiB & bastion/VPN, DNS \\
+\texttt{api-lb-01}     & 2 &  4\,GiB & K8s API (HAProxy) \\
+\texttt{k8s-cp-01}     & 4 &  8\,GiB & control plane \\
+\texttt{k8s-worker-01} & 8 & 16\,GiB & HPL worker \\
+\texttt{k8s-worker-02} & 8 & 16\,GiB & HPL worker \\
+\bottomrule
+\end{tabular}
+\end{table} The Kubeflow MPI Operator \todo{version} launches HPL
+as an MPIJob: one launcher plus two worker pods, each pod running six MPI
+ranks, for 12 ranks in total.
+
+Each worker pod has a memory limit of 10\,GiB of the node's 16\,GiB and
+explicit CPU requests \todo{CPU request/limit per pod}. Six ranks per pod
+use 6 of each node's 8~vCPU (12 of 16 across the two workers), leaving
+headroom for the kubelet, container runtime and monitoring agents. Prometheus scrapes cAdvisor and node-exporter
+metrics; queries for pod CPU, pod memory, CPU throttling, pod network receive
+bytes, node busy cores and node CPU steal are issued after each run.
+\todo{If A100/H200 resources are discussed anywhere, state here that they are
+externally allocated and outside this experiment's boundary; otherwise delete
+this note.}
+
+\begin{figure}[t]
+  \centering
+  % \includegraphics[width=\columnwidth]{figures/architecture.pdf}
+  \fbox{\parbox[c][30mm][c]{0.92\columnwidth}{\centering
+  \todo{architecture figure: OpenStack VMs $\rightarrow$ Kubernetes nodes
+  $\rightarrow$ MPIJob (launcher + 2 workers $\times$ 6 ranks) $\rightarrow$
+  evidence dir; Prometheus scraping workers; CI building the digest-pinned
+  image}}}
+  \caption{System architecture and experimental boundary.}
+  \label{fig:architecture}
+\end{figure}
+
+% ===========================================================================
+\section{Methodology}
+
+\subsection{Platform and Software Baseline}
+All runs use one HPL OCI image referenced by digest
+\todo{\texttt{sha256:...}}, built by CI from repository commit
+\todo{Git SHA} with \todo{HPL version, BLAS library and version, MPI
+implementation and version}. Before a run is accepted the pipeline verifies
+that the running image matches the pinned digest (recorded as
+\url{image_digest_verified: true} for every run reported here).
+
+\subsection{Experimental Procedure}
+The controlled variable is the HPL block size $NB$. Held constant: two worker
+nodes, two worker pods with six ranks each, process grid $P{\times}Q =
+3{\times}4$, the 10\,GiB per-worker memory limit, and the image digest.
+The problem size $N$ is chosen for each $NB$ so that the matrix occupies 79\%
+of the worker memory limit and $N$ is a whole multiple of $NB$
+(Table~\ref{tab:config}); this keeps memory pressure equal across
+configurations while avoiding a partial final block.
+
+\begin{table}[t]
+\centering
+\caption{Run configurations (round 1, 2026-12-04).}
+\label{tab:config}
+\begin{tabular}{rrrrr}
+\toprule
+$NB$ & $N$ & $N/NB$ & MiB/worker & \% limit \\
+\midrule
+256 & 46\,336 & 181 & 8190 & 79 \\
+224 & 46\,144 & 206 & 8122 & 79 \\
+192 & 46\,272 & 241 & 8167 & 79 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each run follows the same scripted sequence: (1)~create the MPIJob;
+(2)~wait for completion (timeout 3600\,s); (3)~wait 45\,s so the final
+Prometheus scrapes land; (4)~run the seven Prometheus queries over the run
+window; (5)~delete the MPIJob to free the pods while keeping the evidence;
+(6)~parse the HPL output and apply the acceptance gate. A run is
+\emph{accepted} only if HPL completes, the scaled residual check reports
+PASS, the image digest is verified, and the two worker pods ran on distinct
+nodes. Runs are executed sequentially so that no two benchmarks share the
+nodes. In round~1 each configuration was run once \todo{update if repeats
+are added}.
+
+\subsection{Metrics and Evidence}
+The primary metrics are HPL wall time and GFLOP/s as reported by HPL, and the
+residual-check outcome. Telemetry metrics are those listed in
+Section~II. All outputs are written to
+\url{evidence/hpl/<run-id>/}, where the run identifier encodes the
+experiment, $N$, $NB$, grid, worker layout and a UTC timestamp (e.g.\
+\url{w5-2nodenb-n46336-nb256-p3q4-w2x6-20261204T082713Z}). The same
+timestamp bounds the Prometheus query window, which is how telemetry is
+aligned with each HPL run.
+
+% ===========================================================================
+\section{Results}
+% Measured observations only. Interpretation is in Section V.
+
+Table~\ref{tab:results} lists every run from round~1. Both completed runs
+passed the residual check, ran on distinct worker nodes and verified the
+image digest. The $NB=192$ run had not finished when this draft was written.
+
+\begin{table}[t]
+\centering
+\caption{HPL results, 2 nodes, 12 ranks, $P{\times}Q=3{\times}4$.}
+\label{tab:results}
+\begin{tabular}{rrrrc}
+\toprule
+$NB$ & $N$ & Time (s) & GFLOP/s & Residual \\
+\midrule
+256 & 46\,336 & 106.46 & 623.02 & PASS \\
+224 & 46\,144 &  99.40 & 659.01 & PASS \\
+192 & 46\,272 & \todo{} & \todo{} & \todo{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Relative to $NB=256$, the $NB=224$ run was 5.8\% higher in GFLOP/s
+($659.01/623.02$) and completed in 7.06\,s less wall time, despite a
+slightly smaller $N$. As a consistency check, recomputing
+$(\tfrac{2}{3}N^3 + \tfrac{3}{2}N^2)/t$ from the logged $N$ and wall time
+reproduces both reported GFLOP/s values to within 0.01\,GFLOP/s.
+
+\todo{Figure: GFLOP/s vs.\ $NB$ (3 points once NB=192 is accepted; error
+bars only if repeats exist).}
+
+\todo{Figure or table: Prometheus evidence for one run window---pod CPU cores
+per worker, pod memory vs.\ 10\,GiB limit, CPU throttling, node steal. Take
+values from the saved query outputs in the evidence directory; the log
+confirms all seven queries returned \texttt{ok} for both runs but does not
+contain the values themselves.}
+
+% ===========================================================================
+\section{Discussion and Limitations}
+\textbf{Block size.} $NB$ trades the efficiency of the local matrix multiply
+(larger blocks favour BLAS-3 throughput) against load balance and the size of
+panel broadcasts (smaller blocks reduce idle time at the end of the
+factorisation and per-message volume). The observed gain at $NB=224$ is
+consistent with that trade-off having moved in favour of a smaller block on
+this platform, but with a single run per configuration we cannot separate a
+5.8\% difference from run-to-run variance on shared virtual hardware.
+\todo{Repeat each NB at least 3 times and report mean and spread before
+drawing a conclusion about the optimum.}
+
+\textbf{Measured vs.\ expected.} We have not yet stated a theoretical peak,
+so the efficiency $R_\mathrm{max}/R_\mathrm{peak}$ is not reported.
+\todo{$R_\mathrm{peak}$ = 12 vCPUs used $\times$ clock $\times$ FLOP/cycle
+for the host CPU (or 16 vCPUs if quoting the full node allocation; state which); then explain the gap using the telemetry: CPU throttling
+against the pod CPU limit, steal time from co-tenants, and inter-node
+network receive volume during the run.}
+
+\textbf{Threats to validity.} (i)~One run per configuration. (ii)~The VMs
+share physical hosts with other tenants; steal time was collected but is not
+yet analysed. (iii)~$N$ differs slightly between configurations (up to
+192 rows) to keep $N$ a multiple of $NB$; the effect on GFLOP/s is expected
+to be small relative to the observed difference but is not zero.
+(iv)~Only one process grid and two nodes were tested, so nothing here speaks
+to scaling.
+
+% ===========================================================================
+\section{Reproducibility}
+Each result is tied to: repository commit \todo{SHA}; HPL image digest
+\todo{sha256}, verified at run time; the full MPIJob manifest, HPL input
+file and output, and Prometheus query results in the run's evidence
+directory. Automated: image build and smoke test in CI, job submission,
+completion wait, telemetry capture, acceptance gate and cleanup.
+Manual: \todo{e.g.\ VM provisioning, cluster bootstrap, choice of $N$/$NB$
+sweep}. Protected inputs: \todo{credentials/secrets handling, if any}.
+Rebuild test: \todo{was the cluster or image rebuilt from the repository and
+the key result reproduced? Report the reproduced GFLOP/s here, or state
+plainly that it was not attempted.}
+
+% ===========================================================================
+\section{Conclusion and Future Work}
+On a two-node OpenStack--Kubernetes cluster, HPL runs launched through the MPI
+Operator completed with passing residual checks, and every reported number is
+traceable to a verified image digest, recorded placement, and per-run
+telemetry. In a single-sample comparison, $NB=224$ outperformed $NB=256$ by
+5.8\%. The most defensible next steps are to repeat each configuration to
+quantify variance, establish $R_\mathrm{peak}$ so efficiency can be reported,
+and use the already-collected throttling and steal telemetry to explain the
+gap between measured and expected performance.
+
+\section*{Acknowledgment}
+The authors thank the Centre for High Performance Computing (CHPC), NICIS and
+CSIR for infrastructure and the SCC26 programme.
+
+\bibliographystyle{IEEEtran}
+\begin{thebibliography}{1}
+\bibitem{hpl}
+A.~Petitet, R.~C.~Whaley, J.~Dongarra, and A.~Cleary, ``HPL -- A portable
+implementation of the High-Performance Linpack benchmark for
+distributed-memory computers,'' Innovative Computing Laboratory, Univ.\ of
+Tennessee. [Online]. Available: \url{https://www.netlib.org/benchmark/hpl/}
+\end{thebibliography}
+
+\end{document}
