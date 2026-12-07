@@ -1,0 +1,163 @@
+name: week5-hpl-runner
+
+# Build -> smoke test (residual must PASS) -> publish immutable image.
+# Nothing is pushed unless the smoke test passed. PRs build + test only.
+
+on:
+  push:
+    branches: ['week5/**', 'dev', 'main']
+    paths: ['week5/build/**', '.github/workflows/week5-hpl.yml']
+  pull_request:
+    paths: ['week5/build/**', '.github/workflows/week5-hpl.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: week5-hpl-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-smoke-publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve image name and pin the base image by digest
+        id: vars
+        run: |
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}/hpl-runner" >> "$GITHUB_OUTPUT"
+          docker pull -q rockylinux:9
+          base="$(docker image inspect --format '{{index .RepoDigests 0}}' rockylinux:9)"
+          echo "Pinned base image: ${base}"
+          echo "base=${base}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ${{ steps.vars.outputs.image }}
+          tags: type=sha,format=long
+
+      # 1) Build into the local Docker engine so we can test before pushing.
+      - name: Build (local)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: week5/build/Dockerfile
+          load: true
+          push: false
+          tags: hpl-runner:ci
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            BASE_IMAGE=${{ steps.vars.outputs.base }}
+            GIT_COMMIT=${{ github.sha }}
+
+      # 2) Smoke test: tiny HPL run; fails the job unless the residual PASSES.
+      - name: Smoke test (N=1000, NB=64, P x Q = 1 x 2)
+        run: |
+          set -o pipefail
+          docker run --rm --shm-size=1g \
+            -e SMOKE=1 -e RUN_ID="ci-smoke-${GITHUB_RUN_ID}" \
+            -e JOB_GIT_COMMIT="${GITHUB_SHA}" \
+            hpl-runner:ci 2>&1 | tee smoke.log
+          grep -qE '^  residual_check: PASS$' smoke.log
+
+      # 2b) Two-node smoke test: two "worker" containers run the image's
+      #     unprivileged sshd; a "launcher" container gets a hostfile exactly
+      #     like the MPI Operator provides. Proves ssh + rank mode + MPI over TCP.
+      - name: Two-node smoke test (ssh + hostfile, as the MPI Operator runs it)
+        run: |
+          set -euo pipefail
+          mkdir -p mpikeys
+          ssh-keygen -q -t ecdsa -b 521 -N '' -C ci-only -f mpikeys/id_rsa
+          cp mpikeys/id_rsa.pub mpikeys/authorized_keys
+          chmod 0644 mpikeys/*      # like a Secret volume: other owner, mode 0644
+          printf 'w0 slots=2\nw1 slots=2\n' > hostfile
+          docker network create hplnet
+          for w in w0 w1; do
+            docker run -d --name "$w" --hostname "$w" --network hplnet --shm-size=1g \
+              -v "$PWD/mpikeys:/home/hpl/.ssh:ro" \
+              --entrypoint /usr/sbin/sshd hpl-runner:ci -De -f /home/hpl/.sshd_config
+          done
+          for i in $(seq 1 30); do
+            if docker logs w0 2>&1 | grep -q 'Server listening' && docker logs w1 2>&1 | grep -q 'Server listening'; then break; fi
+            sleep 1
+          done
+          docker logs w0
+          docker run --rm --network hplnet --shm-size=1g \
+            -v "$PWD/mpikeys:/home/hpl/.ssh:ro" -v "$PWD/hostfile:/etc/mpi/hostfile:ro" \
+            -e OMPI_MCA_orte_default_hostfile=/etc/mpi/hostfile \
+            -e OMPI_MCA_plm_rsh_args='-o ConnectionAttempts=10' \
+            -e SMOKE=1 -e HPL_N=2000 -e HPL_NB=64 -e HPL_P=2 -e HPL_Q=2 -e WORKERS=2 \
+            -e RUN_ID="ci-2node-${GITHUB_RUN_ID}" -e JOB_GIT_COMMIT="${GITHUB_SHA}" \
+            hpl-runner:ci 2>&1 | tee smoke-2node.log
+          grep -qE '^  residual_check: PASS$' smoke-2node.log
+          grep -qE '^  node_count: 2$' smoke-2node.log
+
+      - name: Clean up two-node smoke containers
+        if: always()
+        run: |
+          docker rm -f w0 w1 >/dev/null 2>&1 || true
+          docker network rm hplnet >/dev/null 2>&1 || true
+          rm -rf mpikeys
+
+      - name: Record build inputs
+        if: always()
+        run: |
+          docker run --rm --entrypoint cat hpl-runner:ci /opt/hpl/BUILD-INFO | tee build-info.txt || true
+          echo "base_image=${{ steps.vars.outputs.base }}" | tee -a build-info.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hpl-ci-evidence-${{ github.sha }}
+          path: |
+            smoke.log
+            smoke-2node.log
+            build-info.txt
+
+      # 3) Publish only after the smoke test passed (reuses the build cache).
+      - uses: docker/login-action@v3
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push
+        id: push
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: week5/build/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            BASE_IMAGE=${{ steps.vars.outputs.base }}
+            GIT_COMMIT=${{ github.sha }}
+
+      - name: Summary
+        if: github.event_name != 'pull_request'
+        run: |
+          {
+            echo "### HPL runner published"
+            echo ""
+            echo "| field | value |"
+            echo "|---|---|"
+            echo "| image | \`${{ steps.vars.outputs.image }}@${{ steps.push.outputs.digest }}\` |"
+            echo "| git commit | \`${GITHUB_SHA}\` |"
+            echo "| base image | \`${{ steps.vars.outputs.base }}\` |"
+            echo "| smoke test (1 container) | $(grep -E '^  (gflops|residual_check):' smoke.log | tr -s ' ' | paste -sd ' ' -) |"
+            echo "| smoke test (2 containers, ssh) | $(grep -E '^  (node_count|gflops|residual_check):' smoke-2node.log | tr -s ' ' | paste -sd ' ' -) |"
+            echo ""
+            echo '```'
+            cat build-info.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

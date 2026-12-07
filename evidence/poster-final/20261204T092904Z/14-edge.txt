@@ -1,0 +1,47 @@
+# host: edge   captured: 2026-12-04T09:29:13Z
+$ hostnamectl | grep -E 'Operating System|Kernel'
+Operating System: Rocky Linux 9.5 (Blue Onyx)
+          Kernel: Linux 5.14.0-503.14.1.el9_5.x86_64
+[exit 0]
+
+$ ip -brief address | awk '{print $1, $2}'
+lo UNKNOWN
+eth0 UP
+wg0 UNKNOWN
+[exit 0]
+
+$ sudo -n wg show interfaces
+wg0
+[exit 0]
+
+$ sudo -n wg show all latest-handshakes | awk '{printf "peer %d last-handshake-epoch %s (age %ss)\n", NR, $3, systime()-$3}'
+peer 1 last-handshake-epoch 0 (age 1796376554s)
+[exit 0]
+
+$ sudo -n nft list tables
+table inet filter
+table ip nat
+[exit 0]
+
+$ systemctl list-units --type=service --state=running --no-pager | grep -Ei 'wg-quick|pihole|FTL|wazuh|suricata|chrony|nftables|filebeat' | awk '{print $1, $3, $4}'
+chronyd.service active running
+filebeat.service active running
+suricata.service active running
+wazuh-manager.service active running
+[exit 0]
+
+$ systemctl --no-pager --type=service --state=failed | head -n 20
+  UNIT LOAD ACTIVE SUB DESCRIPTION
+0 loaded units listed.
+[exit 0]
+
+$ chronyc tracking | head -n 4
+Reference ID    : 29AF2428 (<public-ip>)
+Stratum         : 3
+Ref time (UTC)  : Fri Dec 04 09:25:52 2026
+System time     : 0.000031815 seconds slow of NTP time
+[exit 0]
+
+$ getent hosts k8s-cp-01 k8s-worker-01 k8s-worker-02 api-lb-01 | awk '{print $2, $1}'
+[exit 0]
+

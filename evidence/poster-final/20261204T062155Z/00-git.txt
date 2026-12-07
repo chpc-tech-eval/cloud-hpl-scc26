@@ -1,0 +1,35 @@
+$ git rev-parse HEAD
+cbbdae358d5b3edb3214820113fed8dfb58c5f1c
+[exit 0]
+
+$ git rev-parse --abbrev-ref HEAD
+week5/reproducible-hpl
+[exit 0]
+
+$ git status --porcelain | wc -l
+1
+[exit 0]
+
+$ git log -n 15 --oneline --decorate
+cbbdae3 (HEAD -> week5/reproducible-hpl, origin/week5/reproducible-hpl) week5: reproducible HPL runner, CI smoke gate, evidence tooling
+63ece0c fix(week5): stabilize smoke test shell and OpenMPI MCA settings
+f9d5a24 fix(week5): debug and verify HPL smoke test output in runtime stage
+2448beb fix(week5): configure HPL from setup template and detect CBLAS/OpenBLAS paths
+45c3f0d fix(week5): link HPL with mpicc and print full make output
+5f3d268 fix(week5): run HPL startup target and surface build errors on failure
+1b9063c fix(week5): query OpenMPI and OpenBLAS flags dynamically during HPL build
+3d1da63 fix(week5): add OpenMPI to PATH in builder and build xhpl
+c1eebdc fix(week5): enable crb repo for Rocky 9 devel packages
+8e7e75e fix(week5): use rockylinux:9 base tag for HPL runner image
+5498faf feat(week5): add reproducible HPL runner build, CI, and baseline Job
+747f46b evidence: add sanitized weeks 1-3 poster baseline
+1770740 (origin/dev, dev) Merge pull request #19 from chpc-tech-eval/main
+69a88d9 Merge pull request #18 from chpc-tech-eval/dev
+2fde5bf Merge pull request #17 from chpc-tech-eval/week3-c
+[exit 0]
+
+$ git remote -v | sed -E 's#//[^@/]+@#//#'
+origin	git@github.com:chpc-tech-eval/cloud-hpl-scc26.git (fetch)
+origin	git@github.com:chpc-tech-eval/cloud-hpl-scc26.git (push)
+[exit 0]
+

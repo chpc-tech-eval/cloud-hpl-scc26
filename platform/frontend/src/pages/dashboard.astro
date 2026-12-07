@@ -10,6 +10,16 @@
     .card { background:#1e293b; padding:1.5rem; border-radius:12px; max-width:640px; margin:0 auto 1rem; }
     button { padding:.5rem 1rem; background:#ef4444; color:white; border:0; border-radius:6px; cursor:pointer; }
     td { padding:.25rem 1rem .25rem 0; }
+    #acp { display:none; }
+    .acp-run { background:#3b82f6; }
+    .acp-run:disabled { background:#475569; cursor:wait; }
+    table.hist { width:100%; border-collapse:collapse; margin-top:1rem; font-size:.9rem; }
+    table.hist tr.row { cursor:pointer; }
+    table.hist tr.row:hover { background:#334155; }
+    .pill { padding:.1rem .5rem; border-radius:999px; font-size:.8rem; border:1px solid #64748b; }
+    .ok { border-color:#22c55e; } .bad { border-color:#ef4444; } .wait { border-color:#eab308; }
+    pre { white-space:pre-wrap; background:#0f172a; padding:.75rem; border-radius:8px; }
+    .muted { color:#94a3b8; font-size:.85rem; }
   </style>
 </head>
 <body>
@@ -21,6 +31,16 @@
   <div class="card">
     <h2>Platform status</h2>
     <table id="status"></table>
+  </div>
+  <div class="card" id="acp">
+    <h2>Agent Control Plane</h2>
+    <p class="muted">Runs the one allowed read-only diagnostic (pod readiness). The platform backend signs
+      the request; ACP stores the task, evidence and result; a model explains only that evidence.</p>
+    <button class="acp-run" id="acp-run">Run pod-readiness diagnostic</button>
+    <span id="acp-msg" class="muted"></span>
+    <table class="hist"><thead><tr><td>Submitted (UTC)</td><td>Status</td><td>Result</td></tr></thead>
+      <tbody id="acp-hist"></tbody></table>
+    <div id="acp-detail"></div>
   </div>
 <script is:inline>
   async function load() {
@@ -39,6 +59,64 @@
     location.href = '/';
   });
   load();
+
+  // ---- Agent Control Plane panel (all model/evidence text rendered as text, never HTML) ----
+  const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+  const pill = (st) => el('span', st, 'pill ' + (st === 'succeeded' ? 'ok' : st === 'failed' ? 'bad' : 'wait'));
+  let selected = null, timer = null;
+  async function acpHistory() {
+    const r = await fetch('/api/acp/tasks');
+    if (!r.ok) { document.getElementById('acp-msg').textContent = 'History unavailable (' + r.status + ')'; return; }
+    const items = (await r.json()).items || [];
+    const body = document.getElementById('acp-hist'); body.replaceChildren();
+    for (const t of items) {
+      const tr = el('tr', undefined, 'row');
+      tr.append(el('td', (t.created_at || '').replace('T', ' ').slice(0, 19)));
+      const s = el('td'); s.append(pill(t.status)); tr.append(s);
+      tr.append(el('td', t.failure_code || (t.status === 'succeeded' ? 'explanation stored' : '')));
+      tr.addEventListener('click', () => { selected = t.task_id; acpDetail(); });
+      body.append(tr);
+    }
+    if (!selected && items[0]) selected = items[0].task_id;
+    if (selected) acpDetail();
+    clearTimeout(timer);
+    if (items.some(t => t.status === 'queued' || t.status === 'running')) timer = setTimeout(acpHistory, 5000);
+  }
+  async function acpDetail() {
+    const r = await fetch('/api/acp/tasks/' + encodeURIComponent(selected));
+    const box = document.getElementById('acp-detail'); box.replaceChildren();
+    if (!r.ok) return;
+    const t = await r.json();
+    box.append(el('h3', 'Task ' + t.task_id));
+    const meta = el('p', undefined, 'muted');
+    meta.textContent = 'status ' + t.status + (t.failure_code ? ' (' + t.failure_code + ')' : '') +
+      ' · model ' + (t.model || '-') + ' · Hermes ' + (t.runtime_revision || '-').slice(0, 7) +
+      ' · started ' + (t.started_at || '-') + ' · finished ' + (t.finished_at || '-');
+    box.append(meta);
+    box.append(el('h4', 'Evidence (from Prometheus, stored before the model ran)'));
+    box.append(el('pre', t.evidence ? JSON.stringify({ counts: t.evidence.counts, namespace: t.evidence.namespace,
+      observed_at: t.evidence.observed_at, limitation: t.evidence.limitation }, null, 2) : 'no evidence stored'));
+    box.append(el('h4', 'Model explanation'));
+    box.append(el('pre', t.summary || (t.status === 'failed' ? 'No explanation: the run failed (' + t.failure_code + '). Nothing was invented.' : 'pending...')));
+    box.append(el('h4', 'Events'));
+    const ul = el('ul');
+    for (const ev of t.events || []) ul.append(el('li', ev.occurred_at + '  ' + ev.kind + (ev.data && ev.data.code ? ' (' + ev.data.code + ')' : '')));
+    box.append(ul);
+  }
+  document.getElementById('acp-run').addEventListener('click', async (e) => {
+    const btn = e.target; btn.disabled = true;
+    const msg = document.getElementById('acp-msg'); msg.textContent = ' submitting...';
+    try {
+      const r = await fetch('/api/acp/diagnostics', { method: 'POST', headers: { 'Idempotency-Key': crypto.randomUUID() } });
+      const d = await r.json().catch(() => ({}));
+      if (r.status === 429) msg.textContent = ' A diagnostic is already running - wait for it to finish.';
+      else if (!r.ok) msg.textContent = ' Failed: ' + (d.error || d.detail || r.status);
+      else { msg.textContent = ' Queued task ' + d.task_id; selected = d.task_id; }
+    } finally { btn.disabled = false; acpHistory(); }
+  });
+  fetch('/api/me').then(r => r.ok ? r.json() : null).then(u => {
+    if (u && u.acp_admin) { document.getElementById('acp').style.display = 'block'; acpHistory(); }
+  });
 </script>
 </body>
 </html>

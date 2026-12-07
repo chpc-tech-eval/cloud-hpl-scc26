@@ -1,0 +1,29 @@
+$ cd infrastructure/ansible && ansible-inventory -i inventories/private/hosts.yml --graph
+@all:
+  |--@ungrouped:
+  |--@edge:
+  |  |--edge-01
+  |--@private_nodes:
+  |  |--@api_lb:
+  |  |  |--api-lb-01
+  |  |--@control_plane:
+  |  |  |--k8s-cp-01
+  |  |--@workers:
+  |  |  |--k8s-worker-01
+  |  |  |--k8s-worker-02
+  |--@kubernetes:
+  |  |--@control_plane:
+  |  |  |--k8s-cp-01
+  |  |--@workers:
+  |  |  |--k8s-worker-01
+  |  |  |--k8s-worker-02
+[exit 0]
+
+$ cd infrastructure/ansible && ansible all -i inventories/private/hosts.yml -m ping -o | sed -E 's/=>.*//'
+edge-01 | SUCCESS 
+k8s-cp-01 | SUCCESS 
+api-lb-01 | SUCCESS 
+k8s-worker-02 | SUCCESS 
+k8s-worker-01 | SUCCESS 
+[exit 0]
+

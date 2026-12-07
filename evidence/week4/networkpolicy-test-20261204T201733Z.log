@@ -1,0 +1,5 @@
+Prometheus             expected allowed  got allowed  PASS
+model server           expected allowed  got allowed  PASS
+Kubernetes API         expected blocked  got blocked  PASS
+student platform       expected blocked  got blocked  PASS
+internet (pypi.org)    expected blocked  got blocked  PASS

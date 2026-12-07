@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: acp-config
+  annotations:
+    argocd.argoproj.io/sync-wave: '-2'
+data:
+  ACP_TENANT_ID: cput-cd-spears
+  # kube-prometheus-stack Service (port 9090, not the reference's prometheus-server:80)
+  ACP_PROMETHEUS_URL: http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090
+  # In-cluster CPU stand-in for the A100/H200 route (same OpenAI-compatible contract).
+  ACP_MODEL: qwen2.5-1.5b-instruct
+  ACP_MODEL_BASE_URL: http://llm.model-serving.svc.cluster.local:8080/v1
+  ACP_RUN_TIMEOUT_SECONDS: '300'
+  HERMES_HOME: /var/lib/hermes/admin-readonly

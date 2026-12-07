@@ -1,0 +1,51 @@
+schema_version: "1.0"
+run_id: "w5-baseline-n28000-nb192-p2q2-c4-20261204T070049Z"
+experiment: "baseline"
+git_commit: "56e99cbd0242d892256e7814fe8fb612ca52608c"
+job_git_commit: "56e99cbd0242d892256e7814fe8fb612ca52608c"
+image_digest: "sha256:b98dc81e37be172b726bf08d3f13ad6d9aa23fc53138ae0907ca4702a2eea76c"
+execution:
+  platform: kubernetes
+  node_count: 1
+  node_name: "k8s-worker-01.novalocal"
+  pod_name: "w5-baseline-n28000-nb192-p2q2-c4-20261204t070049z-gzqhf"
+  namespace: "hpl-bench"
+  cpu_request: "4000m"
+  memory_request: "8192Mi"
+  cpu_limit: "4000m"
+  memory_limit: "8192Mi"
+  mpi_ranks: 4
+  mpirun_command: "mpirun --bind-to none --use-hwthread-cpus -np 4 /opt/hpl/bin/xhpl"
+  visible_cpus: "0-7"
+  cgroup_cpu_max: "400000 100000"
+  cpu_model: "Intel Xeon Processor (Cascadelake)"
+  cpu_flags: {avx: true, avx2: true, fma: true, avx512f: true}
+hpl:
+  N: 28000
+  NB: 192
+  P: 2
+  Q: 2
+  PMAP: 0
+  PFACT: 2
+  NBMIN: 4
+  NDIV: 2
+  RFACT: 2
+  BCAST: 1
+  DEPTH: 1
+  SWAP: 2
+  variant: "WR11R2R4"
+  hpl_dat_sha256: "2f8dde261de1877e3429a84bb8c9aa666d4d0aa6a3f79154022aeb6138f03103"
+software:
+  hpl: "HPLinpack 2.3"
+  blas: "openblas-serial-0.3.29-1.el9"
+  mpi: "openmpi-4.1.1-7.el9"
+  mpirun_version: "mpirun (Open MPI) 4.1.1"
+result:
+  status: "completed"
+  mpirun_exit_code: 0
+  time_seconds: 55.88
+  gflops: 2.6192e+02
+  residual: 1.90623130e-03
+  residual_check: PASS
+telemetry:
+  prometheus_window: "2026-12-04T07:01:14Z/2026-12-04T07:02:19Z"

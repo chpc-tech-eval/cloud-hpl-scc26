@@ -1,0 +1,31 @@
+# host: cp   captured: 2026-12-04T09:29:16Z
+$ kubectl version 2>/dev/null | grep -i server
+Server Version: v1.36.5
+[exit 0]
+
+$ kubectl get nodes -o custom-columns='NAME:.metadata.name,READY:.status.conditions[?(@.type=="Ready")].status,KUBELET:.status.nodeInfo.kubeletVersion,RUNTIME:.status.nodeInfo.containerRuntimeVersion,OS:.status.nodeInfo.osImage,KERNEL:.status.nodeInfo.kernelVersion,CPU:.status.allocatable.cpu,MEM:.status.allocatable.memory'
+NAME                      READY   KUBELET   RUNTIME              OS                            KERNEL                         CPU   MEM
+k8s-cp-01.novalocal       True    v1.36.4   containerd://2.4.2   Rocky Linux 9.5 (Blue Onyx)   5.14.0-503.14.1.el9_5.x86_64   8     16010268Ki
+k8s-worker-01.novalocal   True    v1.36.4   containerd://2.4.2   Rocky Linux 9.5 (Blue Onyx)   5.14.0-503.14.1.el9_5.x86_64   8     16010276Ki
+k8s-worker-02.novalocal   True    v1.36.4   containerd://2.4.2   Rocky Linux 9.5 (Blue Onyx)   5.14.0-503.14.1.el9_5.x86_64   8     16010272Ki
+[exit 0]
+
+$ kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}'; echo '   <- API endpoint used by kubectl (should be the HAProxy front end)'
+https://10.83.0.225:6443   <- API endpoint used by kubectl (should be the HAProxy front end)
+[exit 0]
+
+$ kubectl get --raw='/readyz?verbose' | tail -n 3
+[+]poststarthook/apiservice-openapiv3-controller ok
+[+]shutdown ok
+readyz check passed
+[exit 0]
+
+$ curl -sk "$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}')/healthz"; echo
+ok
+[exit 0]
+
+$ kubectl get pods -A --no-headers | awk '{print $4}' | sort | uniq -c
+      8 Completed
+     56 Running
+[exit 0]
+

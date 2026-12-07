@@ -1,0 +1,40 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: agent-control-plane
+
+resources:
+  - namespace.yaml
+  # Sealed on the workstation by week4/scripts/make-acp-secrets.sh (never plaintext)
+  - acp-db-owner-sealed.yaml
+  - acp-db-app-sealed.yaml
+  - acp-verification-sealed.yaml
+  - acp-model-sealed.yaml
+  - configmap.yaml
+  - hermes-managed-config.yaml
+  - networkpolicy.yaml
+  - postgres-bootstrap.yaml
+  - postgres.yaml
+  - migrate-job.yaml
+  - api.yaml
+  - hermes.yaml
+
+# Immutable images (digests pinned in nyameko/infra-hpc-qc-k8s, ACP schema v8)
+images:
+- name: agent-control-plane-api
+  newName: ghcr.io/nyameko/agent-control-plane
+  digest: sha256:750b0ceb03fc3d09ef71063b5424716f14944df7be082485689dba6f2ff68f1c
+- name: agent-control-plane-hermes
+  newName: ghcr.io/nyameko/agent-control-plane-hermes
+  digest: sha256:6ec37a755e57ef868a2fcce6052535588d14742bc85df75ab973dae811f1bdda
+
+patches:
+- target:
+    group: bitnami.com
+    version: v1alpha1
+    kind: SealedSecret
+  patch: |-
+    - op: add
+      path: /metadata/annotations
+      value:
+        argocd.argoproj.io/sync-wave: "-3"

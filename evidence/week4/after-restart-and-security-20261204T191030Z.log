@@ -1,0 +1,97 @@
+== 1. Hermes profile survived the restart (runtime state on the PVC)
+total 324
+drwxrws---. 13 agentcp agentcp   4096 Dec  4 19:01 .
+drwxrwsr-x.  4 root    agentcp   4096 Dec  4 18:57 ..
+-rw-rw----.  1 agentcp agentcp      0 Dec  4 19:08 .worker.lock
+-rw-rw----.  1 agentcp agentcp    563 Dec  4 19:08 SOUL.md
+drwxrws---.  2 agentcp agentcp   4096 Dec  4 19:01 audio_cache
+drwxrws---.  3 agentcp agentcp   4096 Dec  4 19:01 backups
+drwxrws---.  2 agentcp agentcp   4096 Dec  4 19:01 cache
+-rw-rw----.  1 agentcp agentcp    100 Dec  4 19:08 config.yaml
+drwxrws---.  2 agentcp agentcp   4096 Dec  4 19:01 cron
+drwxrws---.  2 agentcp agentcp   4096 Dec  4 19:01 hooks
+drwxrws---.  2 agentcp agentcp   4096 Dec  4 19:01 image_cache
+== 2. Security: no service-account token, no host mounts, which secrets each pod gets
+-- pod/agent-control-plane-api-7bbdfc77c4-85x78
+automountSAToken=false hostPath= secrets=acp-verification envSecrets=acp-db-app
+-- pod/agent-control-plane-hermes-0
+automountSAToken=false hostPath= secrets= envSecrets=acp-db-app acp-model
+-- pod/agent-control-plane-postgres-0
+automountSAToken=false hostPath= secrets= envSecrets=acp-db-owner acp-db-app
+no RBAC bindings for agent-control-plane
+== 3. A NEW diagnostic after the restart
+job.batch/acp-smoke created
+[security] unauthenticated request -> HTTP 401 (expect 401)
+[submit] HTTP 202
+[submit] task_id=03192273-321d-4d2b-8ddf-086e9be439ca run_id=d4d0b766-86e9-494b-abb7-292e99b57e5c status=queued
+[poll] status=failed failure_code=hermes_timeout
+===== TASK DETAIL =====
+{
+  "task_id": "03192273-321d-4d2b-8ddf-086e9be439ca",
+  "tenant": "cput-cd-spears",
+  "requested_by": "urn:quantum-platform:user:6cc5c226-7eb7-57dd-892e-c6d83c00ce3f",
+  "kind": "admin_diagnostic",
+  "diagnostic": "quantum-platform-pod-readiness",
+  "conversation_id": null,
+  "input_message_id": null,
+  "created_at": "2026-12-04T19:10:39.926550+00:00",
+  "run_id": "d4d0b766-86e9-494b-abb7-292e99b57e5c",
+  "status": "failed",
+  "profile": "admin-readonly",
+  "model": "placeholder-no-approved-endpoint",
+  "runtime_revision": "a566d20d226a8e2ef0747639dc8a3fc1c43f9dba",
+  "session_id": "acp-d4d0b766-86e9-494b-abb7-292e99b57e5c",
+  "started_at": "2026-12-04T19:10:41.298414+00:00",
+  "finished_at": "2026-12-04T19:13:41.613958+00:00",
+  "evidence": {
+    "tool": "quantum-platform-pod-readiness",
+    "query": "sum by (condition) (kube_pod_status_ready{namespace=\"quantum-platform\"})",
+    "counts": {
+      "true": 1,
+      "false": 0,
+      "unknown": 0
+    },
+    "namespace": "quantum-platform",
+    "limitation": "Ready counts only; does not measure app health or scrape freshness.",
+    "observed_at": "2026-12-04T19:10:41.395165+00:00",
+    "evaluation_timestamps": [
+      1796411441.392,
+      1796411441.392,
+      1796411441.392
+    ]
+  },
+  "summary": null,
+  "failure_code": "hermes_timeout",
+  "events": [
+    {
+      "id": 5,
+      "kind": "queued",
+      "occurred_at": "2026-12-04T19:10:39.926550+00:00",
+      "data": {
+        "actor": "urn:quantum-platform:user:6cc5c226-7eb7-57dd-892e-c6d83c00ce3f"
+      }
+    },
+    {
+      "id": 6,
+      "kind": "started",
+      "occurred_at": "2026-12-04T19:10:41.298414+00:00",
+      "data": {}
+    },
+    {
+      "id": 7,
+      "kind": "diagnostic_completed",
+      "occurred_at": "2026-12-04T19:10:41.395317+00:00",
+      "data": {
+        "tool": "quantum-platform-pod-readiness"
+      }
+    },
+    {
+      "id": 8,
+      "kind": "failed",
+      "occurred_at": "2026-12-04T19:13:41.613958+00:00",
+      "data": {
+        "code": "hermes_timeout"
+      }
+    }
+  ]
+}

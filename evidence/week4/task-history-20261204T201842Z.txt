@@ -1,0 +1,8 @@
+                 task                 |  status   |              model               |  failure_code  |          started_at           |          finished_at          |                                  summary_start                                   
+--------------------------------------+-----------+----------------------------------+----------------+-------------------------------+-------------------------------+----------------------------------------------------------------------------------
+ 9a019be1-b75a-4a2e-a71d-a23423fe1229 | failed    | placeholder-no-approved-endpoint | hermes_timeout | 2026-12-04 19:01:01.761839+00 | 2026-12-04 19:04:02.072451+00 | 
+ 03192273-321d-4d2b-8ddf-086e9be439ca | failed    | placeholder-no-approved-endpoint | hermes_timeout | 2026-12-04 19:10:41.298414+00 | 2026-12-04 19:13:41.613958+00 | 
+ f0361314-a336-4840-9013-01bddd30ed5f | failed    | qwen2.5-1.5b-instruct            | hermes_timeout | 2026-12-04 19:47:37.742011+00 | 2026-12-04 19:52:38.208931+00 | 
+ 3752c794-a998-4b9f-89fa-6ae167090936 | succeeded | qwen2.5-1.5b-instruct            |                | 2026-12-04 20:14:07.729402+00 | 2026-12-04 20:14:30.864774+00 | This diagnostic evidence shows the Ready condition count for a Kubernetes pod in
+(4 rows)
+

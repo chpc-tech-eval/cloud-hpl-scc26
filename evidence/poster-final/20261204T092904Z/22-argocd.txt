@@ -1,0 +1,47 @@
+# host: cp   captured: 2026-12-04T09:29:22Z
+$ kubectl -n argocd get applications -o custom-columns='APP:.metadata.name,SYNC:.status.sync.status,HEALTH:.status.health.status,REVISION:.status.sync.revision,TARGET:.spec.source.targetRevision,PATH:.spec.source.path'
+APP                   SYNC     HEALTH        REVISION                                   TARGET   PATH
+cert-manager          Synced   Healthy       <none>                                     <none>   <none>
+cert-manager-config   Synced   Healthy       4faf9b04fd679156b140e9cb4beef7ee7af48119   dev      gitops/resources/cert-manager-config
+cinder-csi            Synced   Healthy       <none>                                     <none>   <none>
+cinder-csi-config     Synced   Healthy       4faf9b04fd679156b140e9cb4beef7ee7af48119   dev      gitops/resources/cinder-csi
+ingress-test          Synced   Progressing   4faf9b04fd679156b140e9cb4beef7ee7af48119   dev      gitops/resources/ingress-test
+monitoring            Synced   Healthy       <none>                                     <none>   <none>
+monitoring-secrets    Synced   Healthy       4faf9b04fd679156b140e9cb4beef7ee7af48119   dev      gitops/resources/monitoring-secrets
+mpi-operator          Synced   Healthy       fd6ab218ce3e49b81b6a411614d09c9deb029ae9   v0.8.2   deploy/v2beta1
+root                  Synced   Healthy       4faf9b04fd679156b140e9cb4beef7ee7af48119   dev      gitops/applications
+student-platform      Synced   Progressing   4faf9b04fd679156b140e9cb4beef7ee7af48119   dev      gitops/resources/student-platform
+traefik               Synced   Progressing   <none>                                     <none>   <none>
+wazuh-dashboard       Synced   Healthy       4faf9b04fd679156b140e9cb4beef7ee7af48119   dev      gitops/resources/wazuh-dashboard
+wazuh-indexer         Synced   Healthy       4faf9b04fd679156b140e9cb4beef7ee7af48119   dev      gitops/resources/wazuh-indexer
+wazuh-secrets         Synced   Healthy       4faf9b04fd679156b140e9cb4beef7ee7af48119   dev      gitops/resources/wazuh-secrets
+[exit 0]
+
+$ kubectl -n argocd get applications -o jsonpath='{range .items[*]}{.metadata.name}{" repo="}{.spec.source.repoURL}{"\n"}{end}' | sort -u
+cert-manager-config repo=https://github.com/chpc-tech-eval/cloud-hpl-scc26.git
+cert-manager repo=
+cinder-csi-config repo=https://github.com/chpc-tech-eval/cloud-hpl-scc26.git
+cinder-csi repo=
+ingress-test repo=https://github.com/chpc-tech-eval/cloud-hpl-scc26.git
+monitoring repo=
+monitoring-secrets repo=https://github.com/chpc-tech-eval/cloud-hpl-scc26.git
+mpi-operator repo=https://github.com/kubeflow/mpi-operator.git
+root repo=https://github.com/chpc-tech-eval/cloud-hpl-scc26.git
+student-platform repo=https://github.com/chpc-tech-eval/cloud-hpl-scc26.git
+traefik repo=
+wazuh-dashboard repo=https://github.com/chpc-tech-eval/cloud-hpl-scc26.git
+wazuh-indexer repo=https://github.com/chpc-tech-eval/cloud-hpl-scc26.git
+wazuh-secrets repo=https://github.com/chpc-tech-eval/cloud-hpl-scc26.git
+[exit 0]
+
+$ kubectl -n argocd get pods
+NAME                                                READY   STATUS    RESTARTS   AGE
+argocd-application-controller-0                     1/1     Running   0          43d
+argocd-applicationset-controller-58bb5c7479-44fbm   1/1     Running   0          43d
+argocd-dex-server-dd6b85d9c-k57b4                   1/1     Running   0          43d
+argocd-notifications-controller-6b85c65458-5bqt9    1/1     Running   0          43d
+argocd-redis-869b85489d-qz7pf                       1/1     Running   0          43d
+argocd-repo-server-5bf66565cd-dzchw                 1/1     Running   0          43d
+argocd-server-7474bb8f76-s2x64                      1/1     Running   0          43d
+[exit 0]
+

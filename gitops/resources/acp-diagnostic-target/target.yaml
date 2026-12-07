@@ -1,0 +1,40 @@
+# The upstream ACP Phase-1 diagnostic is hard-wired to one read-only query:
+#   sum by (condition) (kube_pod_status_ready{namespace="quantum-platform"})
+# Our cluster has no Quantum Platform, so this namespace holds one idle pod
+# purely as the diagnostic's measurement target. It runs nothing else.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: quantum-platform
+  labels:
+    purpose: acp-diagnostic-target
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: acp-diagnostic-target
+  namespace: quantum-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: acp-diagnostic-target }
+  template:
+    metadata:
+      labels: { app: acp-diagnostic-target }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65535
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+      - name: idle
+        image: registry.k8s.io/pause:3.10   # already cached on every node as the sandbox image
+        imagePullPolicy: IfNotPresent
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: [ALL] }
+        resources:
+          requests: { cpu: 5m, memory: 8Mi }
+          limits: { memory: 16Mi }

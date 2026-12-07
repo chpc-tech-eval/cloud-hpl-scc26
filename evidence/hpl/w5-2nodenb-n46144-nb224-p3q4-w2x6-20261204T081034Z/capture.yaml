@@ -1,0 +1,21 @@
+run_id: "w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204T081034Z"
+experiment: "2nodenb"
+kind: MPIJob
+captured_at: "2026-12-04T08:13:46Z"
+submitted_at: "2026-12-04T08:10:38Z"
+job: "hpl-bench/w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204t08"
+job_state: "Created Succeeded"
+launcher_pod: "w5-2nodenb-n46144-nb224-p3q4-w2x6-20261204t08-launcher-cdjfw"
+workers: 2
+worker_nodes: "k8s-worker-01.novalocal,k8s-worker-02.novalocal"
+workers_on_distinct_nodes: true
+cpu_per_worker: "6"
+memory_per_worker: "10Gi"
+image_requested: "ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:d91fe12e51a2018d9244f3a2a1b6223b9b8582103695d09e8bd66e40a43a259f"
+image_digest_verified: true
+job_git_commit: "7b7dde8364fc1adc70de0d43b45da79d896be252"
+job_git_dirty: true
+prometheus:
+  window_epoch: [1796371781, 1796372010]
+  step_seconds: 15
+  node_exporter_instances: "10.83.0.251:9100|10.83.0.160:9100"

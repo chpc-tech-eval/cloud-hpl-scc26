@@ -1,0 +1,58 @@
+Capacity:
+  cpu:                8
+  ephemeral-storage:  103662572Ki
+  hugepages-1Gi:      0
+  hugepages-2Mi:      0
+  memory:             16112676Ki
+  pods:               110
+Allocatable:
+  cpu:                8
+  ephemeral-storage:  95535426198
+  hugepages-1Gi:      0
+  hugepages-2Mi:      0
+  memory:             16010276Ki
+  pods:               110
+System Info:
+  Machine ID:                 a94b0ca7e76e4c2185d09db1d59f742a
+  System UUID:                a94b0ca7-e76e-4c21-85d0-9db1d59f742a
+  Boot ID:                    1c7c26c3-7c49-454c-b799-767c91be0bae
+  Kernel Version:             5.14.0-503.14.1.el9_5.x86_64
+  OS Image:                   Rocky Linux 9.5 (Blue Onyx)
+  Operating System:           linux
+  Architecture:               amd64
+  Container Runtime Version:  containerd://2.4.2
+  Kubelet Version:            v1.36.4
+PodCIDR:                      10.244.1.0/24
+PodCIDRs:                     10.244.1.0/24
+Non-terminated Pods:          (19 in total)
+  Namespace                   Name                                                      CPU Requests  CPU Limits  Memory Requests  Memory Limits  Age
+  ---------                   ----                                                      ------------  ----------  ---------------  -------------  ---
+  argocd                      argocd-application-controller-0                           0 (0%)        0 (0%)      0 (0%)           0 (0%)         43d
+  argocd                      argocd-notifications-controller-6b85c65458-5bqt9          0 (0%)        0 (0%)      0 (0%)           0 (0%)         43d
+  argocd                      argocd-repo-server-5bf66565cd-dzchw                       0 (0%)        0 (0%)      0 (0%)           0 (0%)         43d
+  cilium-test-1               client-657b75749d-ndz4n                                   0 (0%)        0 (0%)      0 (0%)           0 (0%)         44d
+  cilium-test-1               client2-78bbbfb455-7ssc7                                  0 (0%)        0 (0%)      0 (0%)           0 (0%)         44d
+  cilium-test-1               echo-same-node-7d8968df78-dxscb                           0 (0%)        0 (0%)      0 (0%)           0 (0%)         44d
+  cilium-test-1               host-netns-878nx                                          0 (0%)        0 (0%)      0 (0%)           0 (0%)         44d
+  cilium-test-1               l7-lb-7ddb9855ff-zc82d                                    0 (0%)        0 (0%)      0 (0%)           0 (0%)         44d
+  cilium-test-ccnp1           client-ccnp-77f56ccfc4-5psn4                              0 (0%)        0 (0%)      0 (0%)           0 (0%)         44d
+  default                     ingress-test-5979fdbbf4-x4676                             0 (0%)        0 (0%)      0 (0%)           0 (0%)         42d
+  hpl-bench                   w5-2nodenb-n46336-nb256-p3q4-w2x6-20261204t07-worker-0    6 (75%)       6 (75%)     10Gi (65%)       10Gi (65%)     17m
+  kube-system                 cilium-envoy-fs9qn                                        0 (0%)        0 (0%)      0 (0%)           0 (0%)         44d
+  kube-system                 cilium-v58hk                                              100m (1%)     1 (12%)     10Mi (0%)        1Gi (6%)       44d
+  kube-system                 kube-proxy-lzpgb                                          0 (0%)        0 (0%)      0 (0%)           0 (0%)         44d
+  kube-system                 openstack-cinder-csi-controllerplugin-74dc9cd997-2h552    0 (0%)        0 (0%)      0 (0%)           0 (0%)         42d
+  kube-system                 openstack-cinder-csi-nodeplugin-nxvzv                     0 (0%)        0 (0%)      0 (0%)           0 (0%)         42d
+  monitoring                  monitoring-grafana-5bc89d49c-fn4b5                        100m (1%)     0 (0%)      256Mi (1%)       1Gi (6%)       39d
+  monitoring                  monitoring-prometheus-node-exporter-2pcp6                 0 (0%)        0 (0%)      0 (0%)           0 (0%)         39d
+  wazuh                       wazuh-indexer-0                                           250m (3%)     1 (12%)     1536Mi (9%)      2Gi (13%)      37d
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests       Limits
+  --------           --------       ------
+  cpu                6450m (80%)    8 (100%)
+  memory             12042Mi (77%)  14Gi (91%)
+  ephemeral-storage  0 (0%)         0 (0%)
+  hugepages-1Gi      0 (0%)         0 (0%)
+  hugepages-2Mi      0 (0%)         0 (0%)
+Events:              <none>

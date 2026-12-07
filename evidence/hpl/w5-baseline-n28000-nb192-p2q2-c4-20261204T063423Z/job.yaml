@@ -1,0 +1,67 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: w5-baseline-n28000-nb192-p2q2-c4-20261204t063423z
+  namespace: hpl-bench
+  labels:
+    app.kubernetes.io/name: hpl-runner
+    scc.chpc/experiment: "baseline"
+  annotations:
+    scc.chpc/run-id: "w5-baseline-n28000-nb192-p2q2-c4-20261204T063423Z"
+    scc.chpc/job-git-commit: "cbbdae358d5b3edb3214820113fed8dfb58c5f1c"
+    scc.chpc/git-dirty: "false"
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 3600
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hpl-runner
+        scc.chpc/experiment: "baseline"
+    spec:
+      restartPolicy: Never
+      nodeSelector:
+        kubernetes.io/hostname: "k8s-worker-01.novalocal"
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: hpl
+          image: "ghcr.io/chpc-tech-eval/cloud-hpl-scc26/hpl-runner@sha256:c18b4baee73997c20e8aa0b5dd09cc171c9c2b1457f7aa8d20cab52e435bce21"
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+          resources:              # requests == limits -> Guaranteed QoS
+            requests: {cpu: "4", memory: "8Gi"}
+            limits:   {cpu: "4", memory: "8Gi"}
+          env:
+            - {name: RUN_ID, value: "w5-baseline-n28000-nb192-p2q2-c4-20261204T063423Z"}
+            - {name: EXPERIMENT, value: "baseline"}
+            - {name: IMAGE_DIGEST, value: "sha256:c18b4baee73997c20e8aa0b5dd09cc171c9c2b1457f7aa8d20cab52e435bce21"}
+            - {name: JOB_GIT_COMMIT, value: "cbbdae358d5b3edb3214820113fed8dfb58c5f1c"}
+            - {name: HPL_N, value: "28000"}
+            - {name: HPL_NB, value: "192"}
+            - {name: HPL_P, value: "2"}
+            - {name: HPL_Q, value: "2"}
+            - {name: MPI_RANKS, value: "4"}
+            - name: NODE_NAME
+              valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+            - name: POD_NAME
+              valueFrom: {fieldRef: {fieldPath: metadata.name}}
+            - name: POD_NAMESPACE
+              valueFrom: {fieldRef: {fieldPath: metadata.namespace}}
+            - name: CPU_REQUEST_MILLI
+              valueFrom: {resourceFieldRef: {containerName: hpl, resource: requests.cpu, divisor: 1m}}
+            - name: CPU_LIMIT_MILLI
+              valueFrom: {resourceFieldRef: {containerName: hpl, resource: limits.cpu, divisor: 1m}}
+            - name: MEMORY_REQUEST_MI
+              valueFrom: {resourceFieldRef: {containerName: hpl, resource: requests.memory, divisor: 1Mi}}
+            - name: MEMORY_LIMIT_MI
+              valueFrom: {resourceFieldRef: {containerName: hpl, resource: limits.memory, divisor: 1Mi}}
+          volumeMounts:
+            - {name: dshm, mountPath: /dev/shm}
+      volumes:
+        - name: dshm             # Open MPI shared-memory transport; default /dev/shm is 64 MiB
+          emptyDir: {medium: Memory, sizeLimit: 512Mi}

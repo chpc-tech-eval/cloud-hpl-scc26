@@ -1,0 +1,4 @@
+NAME                                                           READY   STATUS      RESTARTS   AGE     IP           NODE                      NOMINATED NODE   READINESS GATES
+w5-2node-n46272-nb192-p3q4-w2x6-20261204t0742-launcher-gt4q9   0/1     Completed   0          2m9s    10.0.2.230   k8s-worker-01.novalocal   <none>           <none>
+w5-2node-n46272-nb192-p3q4-w2x6-20261204t0742-worker-0         1/1     Running     0          2m28s   10.0.2.57    k8s-worker-01.novalocal   <none>           <none>
+w5-2node-n46272-nb192-p3q4-w2x6-20261204t0742-worker-1         1/1     Running     0          2m28s   10.0.1.190   k8s-worker-02.novalocal   <none>           <none>
